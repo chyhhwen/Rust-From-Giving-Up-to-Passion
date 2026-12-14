@@ -1,0 +1,75 @@
+{% extends "layouts.app" %}
+
+{% block title %}{{ stock.code }} {{ stock.name }}{% endblock %}
+
+{% block content %}
+    <h1>{{ stock.code }} {{ stock.name }}</h1>
+
+    <h2>試算</h2>
+
+    {% set preview = session("preview") %}
+    <form method="POST" action="{{ route("order_previews::store") }}">
+        {{ csrf_field() }}
+        <input type="hidden" name="stock_id" value="{{ stock.id }}">
+
+        <label>買賣
+            <select name="side">
+                {% set side = old("side", preview.side if preview else "buy") %}
+                <option value="buy" {% if side == "buy" %}selected{% endif %}>買進</option>
+                <option value="sell" {% if side == "sell" %}selected{% endif %}>賣出</option>
+            </select>
+        </label>
+        {% if error("side") %}<p class="error">{{ error("side") }}</p>{% endif %}
+
+        <label>限價（元） <input name="price" inputmode="decimal" value="{{ old("price", preview.price if preview else "") }}"></label>
+        {% if error("price") %}<p class="error">{{ error("price") }}</p>{% endif %}
+
+        <label>股數 <input name="quantity" inputmode="numeric" value="{{ old("quantity", preview.quantity if preview else "1000") }}"></label>
+        {% if error("quantity") %}<p class="error">{{ error("quantity") }}</p>{% endif %}
+
+        <p><button type="submit">試算</button></p>
+    </form>
+
+    {% if preview %}
+        <table>
+            <tr><th>{{ "買進" if preview.side == "buy" else "賣出" }}</th><td class="number">{{ preview.quantity|twd }} 股，每股 {{ preview.price }} 元</td></tr>
+            <tr><th>成交金額</th><td class="number">{{ preview.amount|twd }} 元</td></tr>
+            <tr><th>手續費</th><td class="number">{{ preview.fee|twd }} 元</td></tr>
+            {% if preview.side == "sell" %}
+                <tr><th>證交稅</th><td class="number">{{ preview.tax|twd }} 元</td></tr>
+                <tr><th>可以拿回</th><td class="number">{{ preview.proceeds|twd }} 元</td></tr>
+            {% else %}
+                <tr><th>要付</th><td class="number">{{ preview.cost|twd }} 元</td></tr>
+            {% endif %}
+        </table>
+        <p>以上用限價試算。第 18 天會在這裡加上「送出委託」。</p>
+    {% endif %}
+
+    <h2>最近的股價</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>日期</th>
+                <th class="number">開盤</th>
+                <th class="number">最高</th>
+                <th class="number">最低</th>
+                <th class="number">收盤</th>
+                <th class="number optional">成交股數</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for price in prices %}
+                <tr>
+                    <td>{{ price.date }}</td>
+                    <td class="number">{{ price.open }}</td>
+                    <td class="number">{{ price.high }}</td>
+                    <td class="number">{{ price.low }}</td>
+                    <td class="number">{{ price.close }}</td>
+                    <td class="number optional">{{ price.volume|twd }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6">還沒有股價。</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

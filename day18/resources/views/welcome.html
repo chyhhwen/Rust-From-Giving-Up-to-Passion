@@ -1,0 +1,10 @@
+{% extends "layouts.app" %}
+
+{% block title %}歡迎{% endblock %}
+
+{% block content %}
+    <h1>迷你交易系統</h1>
+    <p>用 100 萬虛擬現金練習買賣台股。委託在收盤後用當天的開盤、最高、最低價撮合，跟真的一樣要付手續費和證交稅。</p>
+    <p>這是 Rust-From-Giving-Up-to-Passion 課程一路做出來的練習專案，股價是練習用資料，不要拿來做真的投資決定。</p>
+    <p>每個新帳號有 {{ starting_cash|twd }} 元。</p>
+{% endblock %}

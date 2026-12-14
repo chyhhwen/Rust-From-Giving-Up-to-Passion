@@ -1,0 +1,180 @@
+diff --git a/src/http/handlers/orders.rs b/src/http/handlers/orders.rs
+index a196dac..53cc0fa 100644
+--- a/src/http/handlers/orders.rs
++++ b/src/http/handlers/orders.rs
+@@ -55,6 +55,22 @@ pub async fn check(&self, user: &User, stock: &Stock) -> laravel::Result<Charges
+             invalid!(price => format!("這個價位的價格要是 {tick} 元的倍數。"));
+         }
+ 
++        // A stock with no prices yet has no close to measure its limits from, so any price goes.
++        if stock.market == Market::Tw
++            && let Some(close) = stock.previous_close(Order::next_trade_date(Market::Tw)?).await?
++        {
++            let up = stock.kind.limit_up(&close);
++            let down = stock.kind.limit_down(&close);
++
++            if self.price > up {
++                invalid!(price => format!("漲停價是 {up} 元，價格不能更高。"));
++            }
++
++            if self.price < down {
++                invalid!(price => format!("跌停價是 {down} 元，價格不能更低。"));
++            }
++        }
++
+         if stock.market == Market::Tw && self.quantity > 1_000 && self.quantity % 1_000 != 0 {
+             invalid!(quantity => "超過 1,000 股時要是 1,000 的倍數，零股請另外下單。");
+         }
+diff --git a/src/models/stock.rs b/src/models/stock.rs
+index fd1d21f..b34815c 100644
+--- a/src/models/stock.rs
++++ b/src/models/stock.rs
+@@ -51,6 +51,26 @@ pub fn tick(self, price: &Decimal) -> Decimal {
+         Decimal::from(cents) / Decimal::from(100)
+     }
+ 
++    /// The highest price allowed the day after closing at `close`: 10% up, rounded down to a price step.
++    pub fn limit_up(self, close: &Decimal) -> Decimal {
++        let raw = close * Decimal::from(11) / Decimal::from(10);
++        let tick = self.tick(&raw);
++        let steps = (&raw / &tick).to_i64().expect("a price fits in i64");
++
++        (tick * Decimal::from(steps)).with_scale(2)
++    }
++
++    /// The lowest price allowed the day after closing at `close`: 10% down, rounded up to a price step.
++    pub fn limit_down(self, close: &Decimal) -> Decimal {
++        let raw = close * Decimal::from(9) / Decimal::from(10);
++        let tick = self.tick(&raw);
++        let steps = &raw / &tick;
++        let whole = steps.to_i64().expect("a price fits in i64");
++        let steps = if steps.is_integer() { whole } else { whole + 1 };
++
++        (tick * Decimal::from(steps)).with_scale(2)
++    }
++
+     /// The securities transaction tax on a sale, in thousandths.
+     pub fn tax_per_mille(self) -> i64 {
+         match self {
+@@ -176,6 +196,16 @@ pub fn charges(&self, side: Side, price: &Decimal, quantity: i64) -> Charges {
+             Market::Us => Charges::us(price, quantity),
+         }
+     }
++
++    /// The last close before `date`, which sets a Taiwanese stock's daily limits on that day.
++    pub async fn previous_close(&self, date: Date) -> laravel::Result<Option<Decimal>> {
++        DailyPrice::query()
++            .filter(DailyPrice::stock_id.eq(self.id))
++            .filter(DailyPrice::date.lt(date))
++            .order_by(DailyPrice::date.desc())
++            .value(DailyPrice::close)
++            .await
++    }
+ }
+ 
+ #[factory(Stock)]
+diff --git a/tests/orders.rs b/tests/orders.rs
+index f925232..276ca24 100644
+--- a/tests/orders.rs
++++ b/tests/orders.rs
+@@ -1,6 +1,7 @@
+ use app::http::handlers::{orders, sessions};
+-use app::models::{Holding, Order, OrderStatus, Stock, User};
++use app::models::{DailyPrice, Holding, Order, OrderStatus, Stock, StockKind, User};
+ use laravel::model::create;
++use laravel::numeric::Decimal;
+ use laravel::testing::prelude::*;
+ use laravel::time::civil::{DateTime, date};
+ 
+@@ -156,6 +157,62 @@ async fn orders_follow_the_exchanges_rules(app: Application) -> laravel::Result<
+     Ok(())
+ }
+ 
++#[test]
++fn daily_limits_are_ten_percent_rounded_into_price_steps() {
++    for (kind, close, up, down) in [
++        (StockKind::Common, "49.70", "54.60", "44.75"),
++        (StockKind::Common, "8.83", "9.71", "7.95"),
++        (StockKind::Common, "111.00", "122.00", "99.90"),
++        (StockKind::Common, "989.00", "1085.00", "891.00"),
++        (StockKind::Common, "102.00", "112.00", "91.80"),
++        (StockKind::Etf, "62.80", "69.05", "56.55"),
++    ] {
++        let close: Decimal = close.parse().unwrap();
++
++        assert_eq!(kind.limit_up(&close).to_string(), up, "limit up from {close}");
++        assert_eq!(kind.limit_down(&close).to_string(), down, "limit down from {close}");
++    }
++}
++
++#[laravel::test]
++async fn taiwanese_orders_stay_within_the_daily_limits(app: Application) -> laravel::Result<()> {
++    let user = User::factory().create().await?;
++    let stock = Stock::factory().create().await?;
++    create!(DailyPrice::factory() { stock: &stock, date: date(2026, 12, 1), close: "49.70".parse::<Decimal>()? })
++        .await?;
++    app.travel_to(date(2026, 12, 2).at(8, 0, 0, 0).in_tz("Asia/Taipei")?);
++
++    for (price, error) in [
++        ("54.70", "漲停價是 54.60 元，價格不能更高。"),
++        ("44.70", "跌停價是 44.75 元，價格不能更低。"),
++    ] {
++        for uri in ["/order-previews", "/orders"] {
++            app.post(uri)
++                .acting_as(&user)
++                .from("/stocks")
++                .form(form(&stock, "buy", price, "1000"))
++                .follow_redirects()
++                .await
++                .assert_inertia()
++                .equals("errors.price", error);
++        }
++    }
++
++    app.assert_database_count("orders", 0).await;
++
++    for price in ["54.60", "44.75"] {
++        app.post("/orders")
++            .acting_as(&user)
++            .form(form(&stock, "buy", price, "1000"))
++            .await
++            .assert_redirect_to(route!(orders::index)?);
++    }
++
++    app.assert_database_count("orders", 2).await;
++
++    Ok(())
++}
++
+ #[laravel::test]
+ async fn cash_cannot_be_spent_twice(app: Application) -> laravel::Result<()> {
+     let mut user = create!(User::factory() { cash: 150_000 }).await?;
+diff --git a/tests/us_stocks.rs b/tests/us_stocks.rs
+index 8a5a42b..29170ad 100644
+--- a/tests/us_stocks.rs
++++ b/tests/us_stocks.rs
+@@ -388,6 +388,24 @@ async fn us_orders_take_any_number_of_shares_and_need_enough_dollars(app: Applic
+     Ok(())
+ }
+ 
++#[laravel::test(app = us)]
++async fn us_orders_have_no_daily_limits(app: Application) -> laravel::Result<()> {
++    let user = User::factory().create().await?;
++    let stock = us_stock("AAPL").await?;
++    create!(DailyPrice::factory() { stock: &stock, date: TUESDAY, close: decimal("50") }).await?;
++    app.travel_to(new_york(9, 9, 29)?);
++
++    app.post("/orders")
++        .acting_as(&user)
++        .form(form(&stock, "buy", "100.25", "3"))
++        .await
++        .assert_redirect_to(route!(order_handlers::index)?);
++
++    app.assert_database_count("orders", 1).await;
++
++    Ok(())
++}
++
+ #[laravel::test]
+ async fn us_stocks_cannot_be_ordered_while_us_stocks_are_off(app: Application) -> laravel::Result<()> {
+     let user = User::factory().create().await?;

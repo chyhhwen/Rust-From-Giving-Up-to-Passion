@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{% endblock %} - 迷你交易系統</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 960px; margin: 0 auto; padding: 0 1rem 3rem; color: #222; }
+        nav { display: flex; gap: 1rem; align-items: center; padding: 1rem 0; border-bottom: 1px solid #ddd; margin-bottom: 1.5rem; flex-wrap: wrap; }
+        nav .spacer { flex: 1; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { padding: .4rem .6rem; border-bottom: 1px solid #eee; text-align: left; }
+        td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; }
+        .status { background: #eef6ee; border: 1px solid #bcd9bc; padding: .6rem 1rem; margin-bottom: 1rem; }
+        .error { color: #b00020; margin: .2rem 0 0; }
+        .up { color: #c62828; }
+        .down { color: #2e7d32; }
+        form.inline { display: inline; }
+        label { display: block; margin-top: .8rem; }
+        input, select { padding: .3rem; }
+        button { padding: .3rem .8rem; cursor: pointer; }
+        .cards { display: flex; gap: 1rem; flex-wrap: wrap; }
+        .card { border: 1px solid #ddd; padding: .8rem 1rem; min-width: 10rem; }
+        .card strong { display: block; font-size: 1.3rem; }
+        @media (max-width: 600px) {
+            th.optional, td.optional { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="{{ route("welcome::show") }}"><strong>迷你交易系統</strong></a>
+        <a href="{{ route("stocks::index") }}">股票</a>
+        <span class="spacer"></span>
+        {% if user %}
+            <span>{{ user.name }}</span>
+            <form class="inline" method="POST" action="{{ route("sessions::destroy") }}">
+                {{ csrf_field() }}
+                <button type="submit">登出</button>
+            </form>
+        {% else %}
+            <a href="{{ route("sessions::create") }}">登入</a>
+            <a href="{{ route("registrations::create") }}">註冊</a>
+        {% endif %}
+    </nav>
+
+    {% if session("status") %}
+        <div class="status">{{ session("status") }}</div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+</body>
+</html>

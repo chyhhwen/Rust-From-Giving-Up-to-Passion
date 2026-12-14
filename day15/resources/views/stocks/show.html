@@ -1,0 +1,37 @@
+{% extends "layouts.app" %}
+
+{% block title %}{{ stock.code }} {{ stock.name }}{% endblock %}
+
+{% block content %}
+    <h1>{{ stock.code }} {{ stock.name }}</h1>
+
+    <p><a href="{{ route("stocks::index") }}">← 回到股票列表</a></p>
+
+    <h2>最近的股價</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>日期</th>
+                <th class="number">開盤</th>
+                <th class="number">最高</th>
+                <th class="number">最低</th>
+                <th class="number">收盤</th>
+                <th class="number optional">成交股數</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for price in prices %}
+                <tr>
+                    <td>{{ price.date }}</td>
+                    <td class="number">{{ price.open }}</td>
+                    <td class="number">{{ price.high }}</td>
+                    <td class="number">{{ price.low }}</td>
+                    <td class="number">{{ price.close }}</td>
+                    <td class="number optional">{{ price.volume|twd }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6">還沒有股價。</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% macro pagination(paginator) %}
+    {% if paginator.last_page > 1 %}
+        <p>
+            {% for link in paginator.links %}
+                {% if link.url and not link.active %}
+                    <a href="{{ link.url }}">{{ link.label | safe }}</a>
+                {% else %}
+                    <span>{{ link.label | safe }}</span>
+                {% endif %}
+            {% endfor %}
+        </p>
+    {% endif %}
+{% endmacro %}

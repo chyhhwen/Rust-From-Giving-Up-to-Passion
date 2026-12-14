@@ -1,0 +1,53 @@
+{% extends "layouts.app" %}
+
+{% block title %}資產{% endblock %}
+
+{% block content %}
+    <h1>資產</h1>
+
+    <div class="cards">
+        <div class="card">現金<strong>{{ cash|twd }}</strong></div>
+        <div class="card">委託保留<strong>{{ reserved|twd }}</strong></div>
+        <div class="card">股票市值<strong>{{ value|twd }}</strong></div>
+        <div class="card">損益<strong class="{{ "up" if profit > 0 else ("down" if profit < 0 else "") }}">{{ profit|twd }}</strong></div>
+    </div>
+
+    <h2>持股</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>股票</th>
+                <th class="number">股數</th>
+                <th class="number optional">成本</th>
+                <th class="number">市值</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for position in holdings %}
+                <tr>
+                    <td><a href="{{ route("stocks::show", position.stock.code) }}">{{ position.stock.code }} {{ position.stock.name }}</a></td>
+                    <td class="number">{{ position.quantity|twd }}</td>
+                    <td class="number optional">{{ position.cost|twd }}</td>
+                    <td class="number">{{ position.value|twd }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="4">還沒有持股。</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <h2>等待中的委託</h2>
+    <table>
+        <tbody>
+            {% for order in orders %}
+                <tr>
+                    <td>{{ order.stock.code }} {{ order.stock.name }}</td>
+                    <td>{{ "買進" if order.side == "buy" else "賣出" }} {{ order.quantity|twd }} 股 @ {{ order.price }}</td>
+                    <td>{{ order.trade_date }}</td>
+                </tr>
+            {% else %}
+                <tr><td>沒有等待中的委託。</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

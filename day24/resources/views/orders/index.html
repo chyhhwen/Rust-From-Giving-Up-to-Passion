@@ -1,0 +1,53 @@
+{% extends "layouts.app" %}
+{% from "components.pagination" import pagination %}
+
+{% block title %}委託{% endblock %}
+
+{% block content %}
+    <h1>委託</h1>
+    <p>現在下單的話，交易日是 {{ trade_date }}。</p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>股票</th>
+                <th>買賣</th>
+                <th class="number">限價</th>
+                <th class="number">股數</th>
+                <th class="optional">交易日</th>
+                <th>狀態</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for order in orders.data %}
+                <tr>
+                    <td><a href="{{ route("stocks::show", order.stock.code) }}">{{ order.stock.code }} {{ order.stock.name }}</a></td>
+                    <td>{{ "買進" if order.side == "buy" else "賣出" }}</td>
+                    <td class="number">{{ order.price }}</td>
+                    <td class="number">{{ order.quantity|twd }}</td>
+                    <td class="optional">{{ order.trade_date }}</td>
+                    <td>
+                        {% if order.status == "pending" %}等待中
+                        {% elif order.status == "filled" %}成交 {{ order.filled_price }}
+                        {% elif order.status == "expired" %}沒有成交
+                        {% else %}已取消{% endif %}
+                    </td>
+                    <td>
+                        {% if order.status == "pending" %}
+                            <form class="inline" method="POST" action="{{ route("orders::destroy", order) }}">
+                                {{ csrf_field() }}
+                                <input type="hidden" name="_method" value="DELETE">
+                                <button type="submit">取消</button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="7">還沒有委託。到 <a href="{{ route("stocks::index") }}">股票</a> 挑一支下單吧。</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {{ pagination(orders) }}
+{% endblock %}

@@ -1,0 +1,9 @@
+[package]
+name = "day06"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# 今天只用 Laravel for Rust 的日期（laravel::time），還不用網站的部分。
+[dependencies]
+laravel-rust = { workspace = true }

@@ -1,0 +1,37 @@
+{# 第 11 天的練習用：手續費試算。用 GET 表單，送出後網址會帶著 ?side=...&code=... #}
+{% extends "layouts.app" %}
+
+{% block title %}手續費試算{% endblock %}
+
+{% block content %}
+    <h1>手續費試算</h1>
+
+    <form method="GET" action="/charges">
+        <label>買賣
+            <select name="side">
+                <option value="buy" {% if query.side == "buy" %}selected{% endif %}>買進</option>
+                <option value="sell" {% if query.side == "sell" %}selected{% endif %}>賣出</option>
+            </select>
+        </label>
+        <label>代號 <input name="code" value="{{ query.code }}"></label>
+        <label>價格 <input name="price" value="{{ query.price or "" }}"></label>
+        <label>股數 <input name="quantity" value="{{ query.quantity or "" }}"></label>
+        <p><button type="submit">試算</button></p>
+    </form>
+
+    {% if message %}
+        <p class="error">{{ message }}</p>
+    {% endif %}
+
+    {% if charges %}
+        <table>
+            <tr><th>成交金額</th><td class="number">{{ charges.amount|twd }}</td></tr>
+            <tr><th>手續費</th><td class="number">{{ charges.fee|twd }}</td></tr>
+            <tr><th>證交稅</th><td class="number">{{ charges.tax|twd }}</td></tr>
+            <tr>
+                <th>{% if query.side == "sell" %}實際拿到{% else %}實際要付{% endif %}</th>
+                <td class="number"><strong>{{ total|twd }}</strong></td>
+            </tr>
+        </table>
+    {% endif %}
+{% endblock %}

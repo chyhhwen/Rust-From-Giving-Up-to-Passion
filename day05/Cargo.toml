@@ -1,0 +1,9 @@
+[package]
+name = "day05"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# 今天只用 Laravel for Rust 的 Decimal，還不用網站的部分。
+[dependencies]
+laravel-rust = { workspace = true }

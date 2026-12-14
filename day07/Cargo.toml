@@ -1,0 +1,11 @@
+[package]
+name = "day07"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# 讀證交所的 CSV：csv 一列一列讀，serde 把每一列變成 struct。
+[dependencies]
+laravel-rust = { workspace = true }
+csv = { workspace = true }
+serde = { workspace = true }

@@ -1,0 +1,30 @@
+# Rust 從放棄到熱情：30 天用 Laravel for Rust 做出迷你交易系統
+#
+# 每一天是一個獨立的 Cargo 套件（day01～day29），題目都放在那一天的資料夾裡：
+#   src/bin/q1.rs   你的練習檔（把 todo!() 換成你的程式碼）
+#   examples/q1.rs  參考解答
+#
+# 請先進到某一天的資料夾再執行，例如：
+#   cd day05
+#   cargo run --bin q1        跑你自己寫的練習
+#   cargo run --example q1    跑參考解答
+#
+# 想一次檢查 30 天的程式都能編譯，就在這個資料夾執行：
+#   cargo check --workspace --all-targets
+# （不要在這裡用 cargo build 編全部：每一天都有叫 q1 的執行檔，會互相覆蓋。）
+#
+# 例外：第 27、28 天的練習在 tests/，第 29 天的完整系統在 day29/solution/，
+# 第 30 天的修改在 trade-system 裡完成。詳見 README.md。
+[workspace]
+resolver = "3"
+members = ["day*", "day29/solution"]
+# 第 30 天只有 README 和給 trade-system 的 patch，不是 Cargo 套件。
+exclude = ["day30"]
+
+# 每一天用到的套件版本都寫在這裡，各天的 Cargo.toml 用 `workspace = true` 引用，
+# 30 天才會用同一個版本。Laravel for Rust 鎖在 trade-system 用的 0.1.4。
+[workspace.dependencies]
+laravel-rust = { version = "=0.1.4", features = ["database-mysql"] }
+serde = { version = "1", features = ["derive"] }
+csv = "1"
+tokio = { version = "1", features = ["fs", "macros", "rt-multi-thread", "time"] }

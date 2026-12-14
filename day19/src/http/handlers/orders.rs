@@ -1,0 +1,89 @@
+use laravel::model::create;
+use laravel::numeric::Decimal;
+use laravel::prelude::*;
+use laravel::validation::invalid;
+use serde::Serialize;
+
+use crate::market;
+use crate::models::{Charges, Order, Side, Stock, User};
+
+/// 試算和送出委託用同一個表單，只有登入的人能送。
+/// `fills = Order`：每個欄位會填進 `Order` 同名的欄位，`create!` 可以用 `..form` 一次帶進去。
+#[laravel::input(fills = Order)]
+#[validate(authenticated)]
+#[derive(Clone, Serialize)]
+pub struct NewOrder {
+    #[validate(required, exists(Stock::id))]
+    pub stock_id: i64,
+    #[validate(required.message("請選擇買進或賣出。"), invalid = "請選擇買進或賣出。")]
+    pub side: Side,
+    #[validate(
+        required.message("請輸入價格。"),
+        min_value(0.01).message("價格要大於 0。"),
+        max_value(9_999.95).message("價格太高了。"),
+        decimal(0, 2).message("價格最多兩位小數。"),
+        invalid = "價格要是數字。",
+    )]
+    pub price: Decimal,
+    #[validate(
+        required.message("請輸入股數。"),
+        min_value(1).message("最少 1 股。"),
+        max_value(499_000).message("一筆最多 499,000 股。"),
+        invalid = "股數要是整數。",
+    )]
+    pub quantity: i64,
+}
+
+impl NewOrder {
+    pub async fn stock(&self) -> laravel::Result<Stock> {
+        Stock::find_or_fail(self.stock_id).await
+    }
+
+    /// 用證交所的規則和使用者手上的錢、股票檢查這筆委託，回傳用限價算出的費用。
+    pub async fn check(&self, user: &User, stock: &Stock) -> laravel::Result<Charges> {
+        let tick = stock.tick(&self.price);
+
+        if !(&self.price / &tick).is_integer() {
+            invalid!(price => format!("這個價位的價格要是 {tick} 元的倍數。"));
+        }
+
+        if self.quantity > 1_000 && self.quantity % 1_000 != 0 {
+            invalid!(quantity => "超過 1,000 股時要是 1,000 的倍數，零股請另外下單。");
+        }
+
+        let charges = stock.charges(self.side, &self.price, self.quantity);
+        let cost = charges.cost();
+
+        match self.side {
+            Side::Buy if cost > user.cash => invalid!(quantity => format!("現金不足，含手續費需要 {} 元。", market::format_twd(cost))),
+            Side::Sell if self.quantity > user.sellable(stock).await? => invalid!(quantity => "可以賣的股數不足。"),
+            _ => Ok(charges),
+        }
+    }
+}
+
+/// 再檢查一次（從試算到送出之間，錢可能已經花掉了），買進先保留現金，再存下委託。
+pub async fn store(user: Authenticated<User>, Valid(form): Valid<NewOrder>) -> laravel::Result<Redirect> {
+    let Authenticated(mut user) = user;
+    let stock = form.stock().await?;
+    let charges = form.check(&user, &stock).await?;
+
+    let reserved = match form.side {
+        Side::Buy => charges.cost(),
+        Side::Sell => 0,
+    };
+
+    user.add_cash(-reserved).await?;
+
+    let order = create!(Order {
+        user: &user,
+        reserved,
+        trade_date: Order::next_trade_date()?,
+        ..form
+    })
+    .await?;
+
+    let status = format!("委託已送出，{} 開盤後用當天的股價撮合。", order.trade_date);
+
+    Ok(Redirect::back().with("status", status))
+}

@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rust 從放棄到熱情：30 天用 Laravel for Rust 做出迷你交易系統</title>
+<meta name="description" content="「Rust 從入門到放棄」的續集。每天約 1 小時、共 30 天，用 Laravel for Rust 從零做出簡化版的 trade-system：會員、下單、收盤撮合、排程和測試。">
+<meta name="color-scheme" content="light dark">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:title" content="Rust 從放棄到熱情：30 天用 Laravel for Rust 做出迷你交易系統">
+<meta property="og:description" content="「Rust 從入門到放棄」的續集，用 Laravel for Rust 從零做出簡化版的 trade-system。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='15' cy='15' r='12' fill='%23b7410e'/%3E%3Cpath fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='1.8' stroke-linecap='round' d='M3.7 10.9C10 11.5 17 17 21 25.4M3.2 17.1C8 17.5 12 21 14 27M8.1 5.2C14 8 21 14 25.4 21M14 3.1C19 6 24 10.5 27 16M21 4.6C16 9 10 16 6.5 23.5'/%3E%3Cpath fill='none' stroke='%23b7410e' stroke-width='2.2' stroke-linecap='round' d='M23.5 23.5c2.5 2 5.5 2.5 6.5 5.5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<script>
+  // 在畫面出現前先套用深色／淺色主題，避免閃一下
+  (function () {
+    var theme = null;
+    try { theme = localStorage.getItem('passion30:theme'); } catch (e) {}
+    if (theme !== 'light' && theme !== 'dark') {
+      theme = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    document.documentElement.setAttribute('data-theme', theme);
+  })();
+</script>
+<style>
+  /* ================= 顏色與字型 ================= */
+  :root {
+    --bg: #faf6f0;
+    --bg-elev: #ffffff;
+    --bg-soft: #f2ece3;
+    --text: #2a2420;
+    --text-soft: #554b43;
+    --muted: #766b61;
+    --border: #e6ddd1;
+    --thread: #dcc3ad;
+    --accent: #b7410e;
+    --accent-strong: #983409;
+    --accent-soft: #fbe7da;
+    --on-accent: #ffffff;
+    --mark: #fde3cd;
+    --story-bg: #fff5e3;
+    --story-line: #efd3a4;
+    --story-text: #8a5a0b;
+    --code-bg: #f7f2eb;
+    --code-line: #e8dfd3;
+    --code-inline-bg: #f3e8dd;
+    --code-inline: #8f3a12;
+    --yarn-1: #f2955f;
+    --yarn-2: #b7410e;
+    --shadow: 0 1px 2px rgb(60 40 20 / .05), 0 6px 24px rgb(60 40 20 / .06);
+
+    /* 程式碼上色 */
+    --tok-keyword: #b3261e;
+    --tok-string: #276b2b;
+    --tok-number: #0b6e99;
+    --tok-comment: #776d64;
+    --tok-title: #7b3fc4;
+    --tok-type: #9a5700;
+    --tok-meta: #5f6b76;
+    --tok-attr: #0b6e99;
+
+    /* 終端機輸出與編譯器訊息上色 */
+    --t-ok: #276b2b;
+    --t-err: #c62828;
+    --t-warn: #9a5700;
+    --t-note: #1565c0;
+    --t-help: #00796b;
+    --t-gutter: #1565c0;
+
+    --header-h: 3.75rem;
+    --font-sans: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Heiti TC", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  }
+
+  [data-theme="dark"] {
+    --bg: #161310;
+    --bg-elev: #1f1b17;
+    --bg-soft: #27221d;
+    --text: #ede6dd;
+    --text-soft: #cfc4b8;
+    --muted: #9d9184;
+    --border: #362e27;
+    --thread: #54412f;
+    --accent: #f0875a;
+    --accent-strong: #ff9e75;
+    --accent-soft: #3b251a;
+    --on-accent: #1d0f07;
+    --mark: #5a321d;
+    --story-bg: #2a2118;
+    --story-line: #5c4521;
+    --story-text: #f0c77d;
+    --code-bg: #1c1814;
+    --code-line: #322a24;
+    --code-inline-bg: #2d251f;
+    --code-inline: #f7b48e;
+    --yarn-1: #ffa476;
+    --yarn-2: #c4511c;
+    --shadow: 0 1px 2px rgb(0 0 0 / .35), 0 6px 24px rgb(0 0 0 / .25);
+
+    --tok-keyword: #ff8b7e;
+    --tok-string: #a9dc9c;
+    --tok-number: #7cc4ff;
+    --tok-comment: #958a7f;
+    --tok-title: #d7b2ff;
+    --tok-type: #f3bd6c;
+    --tok-meta: #a6b0ba;
+    --tok-attr: #7cc4ff;
+
+    --t-ok: #8bdc8f;
+    --t-err: #ff7a7a;
+    --t-warn: #f3bd6c;
+    --t-note: #82bcff;
+    --t-help: #6fd6c6;
+    --t-gutter: #82bcff;
+  }
+
+  /* ================= 基本設定 ================= */
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  main { flex: 1; }
+  main:focus, [tabindex="-1"]:focus { outline: none; }
+  a { color: var(--accent); }
+  img { max-width: 100%; height: auto; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* 程式碼不要連字（例如 --> 要照原樣顯示，不要變成箭頭） */
+  code, pre { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+  :not(pre) > code {
+    padding: .12em .4em;
+    border-radius: 6px;
+    background: var(--code-inline-bg);
+    color: var(--code-inline);
+    font-family: var(--font-mono);
+    font-size: .86em;
+  }
+  .visually-hidden {
+    position: absolute !important;
+    width: 1px; height: 1px;
+    margin: -1px; padding: 0; border: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .wrap { width: 100%; max-width: 68rem; margin: 0 auto; padding: 0 1.25rem; }
+  @media (min-width: 720px) { .wrap { padding: 0 2rem; } }
+
+  .skip-link {
+    position: absolute; left: .75rem; top: -3rem; z-index: 60;
+    padding: .5rem 1rem; border-radius: 8px;
+    background: var(--accent); color: var(--on-accent);
+    font-weight: 700; text-decoration: none;
+    transition: top .15s;
+  }
+  .skip-link:focus { top: .75rem; }
+
+  .read-progress {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+    height: 3px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    pointer-events: none;
+  }
+
+  /* ================= 頁首 ================= */
+  .site-header {
+    position: sticky; top: 0; z-index: 40;
+    background: var(--bg);
+    background: color-mix(in srgb, var(--bg) 84%, transparent);
+    -webkit-backdrop-filter: saturate(1.5) blur(12px);
+    backdrop-filter: saturate(1.5) blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: var(--header-h); }
+  .brand {
+    display: inline-flex; align-items: center; gap: .6rem; min-width: 0;
+    color: var(--text); text-decoration: none;
+    font-size: 1.05rem; font-weight: 800; letter-spacing: .02em; white-space: nowrap;
+  }
+  .logo { width: 30px; height: 30px; flex: none; }
+  .brand .logo { transition: transform .4s; }
+  .brand:hover .logo { transform: rotate(-25deg); }
+  .logo-ball { fill: var(--accent); }
+  .logo-strands { stroke: #fff; stroke-opacity: .7; }
+  .logo-tail { stroke: var(--accent); }
+  .site-nav { display: flex; align-items: center; gap: .15rem; }
+  .nav-link {
+    padding: .4rem .75rem; border-radius: 8px;
+    color: var(--text-soft); font-size: .94rem; text-decoration: none; white-space: nowrap;
+  }
+  .nav-link:hover { background: var(--bg-soft); color: var(--text); }
+  .nav-link[aria-current="page"] { color: var(--accent); font-weight: 700; }
+  .icon-btn {
+    display: inline-grid; place-items: center;
+    width: 2.4rem; height: 2.4rem;
+    border: 0; border-radius: 8px; background: none;
+    color: var(--text-soft); cursor: pointer;
+  }
+  .icon-btn:hover { background: var(--bg-soft); color: var(--text); }
+  .icon-btn svg { width: 20px; height: 20px; }
+  [data-theme="dark"] .i-moon, :root:not([data-theme="dark"]) .i-sun { display: none; }
+  @media (max-width: 560px) {
+    .nav-link[data-nav=""] { display: none; }
+    .brand { font-size: .98rem; }
+  }
+
+  /* ================= 按鈕、標籤 ================= */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+    min-height: 2.75rem; padding: .55rem 1.25rem;
+    border: 1px solid transparent; border-radius: 999px;
+    font: inherit; font-size: .98rem; font-weight: 700; line-height: 1.2;
+    text-decoration: none; cursor: pointer;
+    transition: background-color .15s, border-color .15s, color .15s, transform .15s;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary { background: var(--accent); color: var(--on-accent); }
+  .btn-primary:hover { background: var(--accent-strong); }
+  .btn-ghost { background: var(--bg-elev); color: var(--text); border-color: var(--border); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-done { background: var(--accent-soft); color: var(--accent); }
+  .btn-done:hover { border-color: var(--accent); }
+  .chip {
+    display: inline-flex; align-items: center;
+    padding: .2rem .75rem; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--bg-elev);
+    color: var(--text-soft); font-size: .85rem; line-height: 1.6;
+  }
+  .chip-done { border-color: transparent; background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+
+  /* ================= 首頁 ================= */
+  .hero { padding: clamp(2.5rem, 7vw, 5.5rem) 0 clamp(1.5rem, 4vw, 3rem); }
+  .hero-grid { display: grid; gap: 2rem; align-items: center; }
+  .hero-kicker { margin: 0 0 .75rem; color: var(--accent); font-size: .95rem; font-weight: 700; letter-spacing: .08em; }
+  .hero-title { margin: 0; font-size: clamp(2.4rem, 4.5vw + 1rem, 4rem); font-weight: 800; line-height: 1.12; letter-spacing: .02em; }
+  .hero-intro { max-width: 40rem; margin: 1.25rem 0 0; color: var(--text-soft); font-size: 1.08rem; line-height: 1.9; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
+  .hero-progress { max-width: 26rem; margin-top: 1.75rem; }
+  .hero-progress p { margin: .5rem 0 0; color: var(--muted); font-size: .9rem; }
+  .meter { height: .55rem; overflow: hidden; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-soft); }
+  .meter > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+  .hero-art { display: none; }
+  .yarn-art { display: block; width: 100%; height: auto; animation: bob 6s ease-in-out infinite; }
+  .yarn-stop-1 { stop-color: var(--yarn-1); }
+  .yarn-stop-2 { stop-color: var(--yarn-2); }
+  .yarn-strands { stroke: #fff; stroke-opacity: .45; stroke-width: 5; }
+  .yarn-tail { stroke: var(--yarn-2); stroke-width: 5; }
+  .yarn-shadow { fill: var(--text); opacity: .07; }
+  @keyframes bob { 50% { transform: translateY(-6px) rotate(-2deg); } }
+  @media (min-width: 900px) {
+    .hero-grid { grid-template-columns: minmax(0, 1fr) 15rem; gap: 4rem; }
+    .hero-art { display: block; }
+  }
+
+  .outline { padding-bottom: 4rem; }
+  .week { padding: 2rem 0; border-top: 1px solid var(--border); }
+  .week-head { margin-bottom: .5rem; }
+  .week-eyebrow { margin: 0; color: var(--accent); font-size: .8rem; font-weight: 700; letter-spacing: .14em; }
+  .week-title { margin: .1rem 0; font-size: 1.5rem; line-height: 1.35; }
+  .week-range { margin: 0; color: var(--muted); font-size: .85rem; }
+  @media (min-width: 900px) {
+    .week { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 3rem; padding: 2.5rem 0; }
+    .week-head { position: sticky; top: calc(var(--header-h) + 1.5rem); align-self: start; margin: 0; padding-top: .9rem; }
+  }
+
+  .posts { position: relative; margin: 0; padding: 0; list-style: none; }
+  .posts::before {
+    content: ""; position: absolute; left: 1.25rem; top: 2.1rem; bottom: 2.1rem;
+    border-left: 2px dashed var(--thread);
+    transform: translateX(-1px);
+  }
+  .post > a {
+    display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); align-items: start; gap: 1rem;
+    padding: .85rem 0; border-radius: 12px;
+    color: inherit; text-decoration: none;
+  }
+  .post-num {
+    position: relative; z-index: 1;
+    display: grid; place-items: center;
+    width: 2.5rem; height: 2.5rem;
+    border: 2px solid var(--border); border-radius: 50%;
+    background: var(--bg); color: var(--muted);
+    font: 700 .85rem/1 var(--font-mono);
+    transition: border-color .15s, color .15s, transform .15s, box-shadow .4s;
+  }
+  .post > a:hover .post-num, .post > a:focus-visible .post-num { border-color: var(--accent); color: var(--accent); transform: scale(1.06); }
+  .post.is-done .post-num { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+  .post.is-done .post-num::after {
+    content: "✓"; position: absolute; right: -5px; bottom: -5px;
+    width: 1.1rem; height: 1.1rem; border-radius: 50%;
+    background: var(--bg-elev); box-shadow: 0 0 0 2px var(--accent);
+    color: var(--accent); font: 800 .65rem/1.1rem var(--font-sans); text-align: center;
+  }
+  .post.flash .post-num { box-shadow: 0 0 0 7px var(--accent-soft); }
+  .post-main { min-width: 0; padding-top: .2rem; }
+  .post-title { display: block; color: var(--text); font-size: 1.1rem; font-weight: 700; line-height: 1.5; transition: color .15s; }
+  .post > a:hover .post-title { color: var(--accent); }
+  .post-excerpt { display: block; min-height: 1.5em; margin-top: .25rem; color: var(--muted); font-size: .92rem; line-height: 1.6; }
+  .post-excerpt.is-loading::before {
+    content: ""; display: inline-block; vertical-align: middle;
+    width: min(16em, 70%); height: .75em; border-radius: 6px; background: var(--bg-soft);
+  }
+  .post-tag {
+    display: inline-block; margin-right: .5rem; padding: 0 .5rem;
+    border: 1px solid var(--story-line); border-radius: 6px;
+    background: var(--story-bg); color: var(--story-text);
+    font-size: .74rem; font-weight: 700; line-height: 1.6; vertical-align: .08em;
+  }
+
+  /* ================= 文章頁 ================= */
+  .page { padding-bottom: 4rem; }
+  .layout-main { max-width: 46rem; margin: 0 auto; }
+  .toc-side { display: none; }
+  @media (min-width: 1100px) {
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 14.5rem; gap: 4rem; align-items: start; }
+    .layout-main { margin: 0; }
+    .toc-side {
+      display: block; position: sticky; top: calc(var(--header-h) + 2rem);
+      max-height: calc(100vh - var(--header-h) - 4rem); overflow-y: auto;
+      padding: 2.25rem 0 1rem; scrollbar-width: thin;
+    }
+    .toc-mobile { display: none !important; }
+  }
+
+  .post-header { margin-bottom: 2.25rem; padding: 2rem 0 1.75rem; border-bottom: 1px solid var(--border); }
+  .back-link { display: inline-flex; align-items: center; gap: .3rem; color: var(--muted); font-size: .92rem; text-decoration: none; }
+  .back-link:hover { color: var(--accent); }
+  .post-kicker { margin: 1.5rem 0 .4rem; color: var(--accent); font: 800 .9rem/1.2 var(--font-mono); letter-spacing: .16em; }
+  .article-title { margin: 0; font-size: clamp(1.85rem, 2.4vw + 1.1rem, 2.6rem); font-weight: 800; line-height: 1.3; letter-spacing: .01em; }
+  .post-lead { margin: 1rem 0 0; color: var(--text-soft); font-size: 1.08rem; }
+  .post-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 1.1rem; }
+  .meta-link { margin-left: .25rem; color: var(--muted); font-size: .85rem; text-decoration: none; }
+  .meta-link:hover { color: var(--accent); text-decoration: underline; }
+
+  .toc-title { margin: 0 0 .75rem; color: var(--muted); font-size: .78rem; font-weight: 800; letter-spacing: .14em; }
+  .toc ol { margin: 0; padding: 0; list-style: none; border-left: 2px solid var(--border); }
+  .toc li { margin: 0; }
+  .toc a {
+    display: block; margin-left: -2px; padding: .32rem .85rem;
+    border-left: 2px solid transparent;
+    color: var(--text-soft); font-size: .88rem; line-height: 1.5; text-decoration: none;
+  }
+  .toc .toc-l3 a { padding-left: 1.75rem; color: var(--muted); font-size: .84rem; }
+  .toc a:hover { color: var(--text); }
+  .toc a.is-active { border-left-color: var(--accent); color: var(--accent); font-weight: 700; }
+  .toc-mobile { margin: 0 0 2rem; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-elev); }
+  .toc-mobile > summary { padding: .8rem 1.1rem; cursor: pointer; font-weight: 700; }
+  .toc-mobile[open] > summary { border-bottom: 1px solid var(--border); }
+  .toc-mobile .toc { max-height: 60vh; overflow: auto; padding: .75rem 1.1rem 1rem; }
+
+  /* ================= 文章內文 ================= */
+  .prose { font-size: 1.0625rem; line-height: 1.9; overflow-wrap: break-word; }
+  .prose > .sec + .sec { margin-top: 3.25rem; }
+  .prose h2, .prose h3, .prose h4 { font-weight: 800; line-height: 1.4; scroll-margin-top: calc(var(--header-h) + 1.25rem); }
+  .prose h2 { margin: 0 0 1rem; font-size: 1.55rem; letter-spacing: .01em; }
+  .prose h3 { margin: 2.25rem 0 .75rem; font-size: 1.22rem; }
+  .prose h4 { margin: 1.75rem 0 .5rem; font-size: 1.05rem; }
+  .prose p { margin: 0 0 1.1em; }
+  .prose ul, .prose ol { margin: 0 0 1.1em; padding-left: 1.6em; }
+  .prose li { margin: .3em 0; }
+  .prose li::marker { color: var(--muted); }
+  .prose li > p { margin: .4em 0; }
+  .prose li > ul, .prose li > ol { margin: .3em 0; }
+  .prose a {
+    color: var(--accent);
+    text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em;
+    text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  .prose a:hover { text-decoration-color: currentColor; }
+  .prose strong { font-weight: 800; background: linear-gradient(transparent 62%, var(--mark) 62%); }
+  .prose blockquote {
+    margin: 1.5em 0; padding: .85em 1.15em;
+    border-left: 4px solid var(--accent); border-radius: 0 12px 12px 0;
+    background: var(--bg-soft); color: var(--text-soft);
+  }
+  .prose blockquote > :last-child { margin-bottom: 0; }
+  .prose hr { margin: 2.5em 0; border: 0; border-top: 1px solid var(--border); }
+
+  .table-wrap { margin: 1.5em 0; overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-elev); }
+  .prose table { width: 100%; border-collapse: collapse; font-size: .95em; line-height: 1.7; }
+  .prose th, .prose td { padding: .65em 1em; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  .prose th { background: var(--bg-soft); font-weight: 800; white-space: nowrap; }
+  .prose tbody tr:last-child td { border-bottom: 0; }
+  .prose td code { white-space: nowrap; }
+
+  .codeblock { position: relative; margin: 1.5em 0; }
+  .codeblock pre {
+    margin: 0; padding: 1rem 1.15rem; overflow-x: auto;
+    border: 1px solid var(--code-line); border-radius: 12px;
+    background: var(--code-bg); color: var(--text);
+    font-family: var(--font-mono); font-size: .86rem; line-height: 1.7; tab-size: 4;
+  }
+  .codeblock pre code { font: inherit; white-space: pre; }
+  .code-tools { position: absolute; top: .5rem; right: .5rem; display: flex; align-items: center; gap: .35rem; }
+  .code-lang {
+    padding: .2rem .45rem; border-radius: 6px; background: var(--code-bg);
+    color: var(--muted); font: 700 .68rem/1.2 var(--font-mono); letter-spacing: .06em; text-transform: uppercase;
+  }
+  .copy-btn {
+    padding: .25rem .6rem; border: 1px solid var(--code-line); border-radius: 6px;
+    background: var(--bg-elev); color: var(--text-soft);
+    font: 600 .75rem/1.4 var(--font-sans); cursor: pointer;
+    opacity: 0; transition: opacity .15s;
+  }
+  .codeblock:hover .copy-btn, .copy-btn:focus-visible, .copy-btn.copied { opacity: 1; }
+  @media (hover: none) { .copy-btn { opacity: 1; } }
+  /* 手機上空出程式碼上方一條，語言標籤和複製按鈕才不會蓋到第一行 */
+  @media (max-width: 640px), (hover: none) { .codeblock pre { padding-top: 2.6rem; } }
+
+  /* highlight.js 的顏色（自己定義，才能跟著深色模式切換） */
+  .hljs-keyword, .hljs-selector-tag, .hljs-variable.language_, .hljs-doctag, .hljs-name { color: var(--tok-keyword); }
+  .hljs-string, .hljs-regexp, .hljs-char, .hljs-addition, .hljs-template-string { color: var(--tok-string); }
+  .hljs-number, .hljs-literal, .hljs-symbol, .hljs-bullet, .hljs-link { color: var(--tok-number); }
+  .hljs-comment, .hljs-quote { color: var(--tok-comment); }
+  .hljs-title, .hljs-section, .hljs-title.function_ { color: var(--tok-title); }
+  .hljs-type, .hljs-built_in, .hljs-title.class_, .hljs-selector-class, .hljs-selector-id { color: var(--tok-type); }
+  .hljs-meta, .hljs-meta .hljs-keyword, .hljs-meta .hljs-string { color: var(--tok-meta); }
+  .hljs-attr, .hljs-attribute, .hljs-property, .hljs-template-variable { color: var(--tok-attr); }
+  .hljs-deletion { color: var(--t-err); }
+  .hljs-emphasis { font-style: italic; }
+  .hljs-strong { font-weight: 700; }
+
+  /* 終端機輸出：cargo 狀態、測試結果、編譯器錯誤 */
+  .t-ok { color: var(--t-ok); font-weight: 700; }
+  .t-err { color: var(--t-err); font-weight: 700; }
+  .t-warn { color: var(--t-warn); font-weight: 700; }
+  .t-help { color: var(--t-help); font-weight: 700; }
+  .t-note { color: var(--t-note); font-weight: 700; }
+  .t-gutter { color: var(--t-gutter); }
+  .t-strong { font-weight: 700; }
+  .t-prompt { color: var(--accent); font-weight: 700; }
+  .t-cmd { font-weight: 600; }
+
+  /* 各段落的樣式 */
+  .sec-goals {
+    padding: 1.35rem 1.5rem 1rem;
+    border: 1px solid var(--border); border-radius: 18px;
+    background: var(--bg-elev); box-shadow: var(--shadow);
+  }
+  .sec-goals > h2 { margin-bottom: .6rem; color: var(--accent); font-size: 1.05rem; letter-spacing: .06em; }
+  .sec-goals ul { padding: 0; list-style: none; }
+  .sec-goals li { position: relative; padding-left: 2rem; }
+  .sec-goals li::before {
+    content: "✓"; position: absolute; left: 0; top: .32em;
+    width: 1.3rem; height: 1.3rem; border-radius: 50%;
+    background: var(--accent-soft); color: var(--accent);
+    font-size: .75rem; font-weight: 800; line-height: 1.3rem; text-align: center;
+  }
+  .sec-story { padding: 1.5rem 1.6rem .6rem; border: 1px solid var(--story-line); border-radius: 18px; background: var(--story-bg); }
+  .sec-story > h2 { font-size: 1.35rem; }
+  .h-eyebrow { display: block; margin-bottom: .2rem; color: var(--story-text); font-size: .78rem; font-weight: 800; letter-spacing: .14em; }
+  .sec-summary { padding: 1.35rem 1.5rem .4rem; border-radius: 18px; background: var(--accent-soft); }
+  .sec-summary > h2 { font-size: 1.2rem; }
+  .sec-story :not(pre) > code, .sec-summary :not(pre) > code { background: var(--bg-elev); }
+  /* 卡片裡的標題：跳過去時把卡片上緣也留在畫面裡 */
+  .prose .sec-goals > h2, .prose .sec-story > h2, .prose .sec-summary > h2 { scroll-margin-top: calc(var(--header-h) + 2.75rem); }
+  .sec-errors h3::before {
+    content: ""; display: inline-block; vertical-align: .15em;
+    width: .55em; height: .55em; margin-right: .6em; border-radius: 50%;
+    background: var(--t-err);
+  }
+  .sec-exercises h3 { padding-left: .85rem; border-left: 4px solid var(--accent); line-height: 1.5; }
+  @media (max-width: 600px) {
+    .sec-goals, .sec-story, .sec-summary { padding-left: 1.1rem; padding-right: 1.1rem; }
+  }
+
+  /* 文章結尾：完成按鈕、上一篇／下一篇 */
+  .post-end {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 1.5rem;
+    margin: 4rem 0 1.5rem; padding: 1.35rem 1.5rem;
+    border: 2px dashed var(--thread); border-radius: 18px;
+  }
+  .post-end-title { margin: 0; font-size: 1.1rem; font-weight: 800; }
+  .post-end-note { margin: .2rem 0 0; color: var(--muted); font-size: .9rem; }
+  .pager { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+  .pager-link {
+    display: block; padding: 1rem 1.2rem;
+    border: 1px solid var(--border); border-radius: 14px;
+    background: var(--bg-elev); color: var(--text); text-decoration: none;
+    transition: border-color .15s, transform .15s;
+  }
+  .pager-link:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .pager-link.next { grid-column: 2; text-align: right; }
+  .pager-dir { display: block; color: var(--muted); font-size: .82rem; }
+  .pager-title { display: block; margin-top: .2rem; font-weight: 700; line-height: 1.5; }
+  @media (max-width: 640px) {
+    .pager { grid-template-columns: 1fr; }
+    .pager-link.next { grid-column: auto; }
+  }
+
+  /* ================= 載入中、錯誤訊息、頁尾 ================= */
+  .loading { display: grid; place-items: center; gap: .5rem; padding: 6rem 0; color: var(--muted); }
+  .loading .logo { width: 44px; height: 44px; animation: spin 1.4s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .notice {
+    max-width: 38rem; margin: 4rem auto; padding: 1.75rem 2rem;
+    border: 1px solid var(--border); border-radius: 18px;
+    background: var(--bg-elev); box-shadow: var(--shadow);
+  }
+  .notice h1 { margin: 0 0 .75rem; font-size: 1.5rem; }
+  .notice .post-kicker { margin-top: 0; }
+  .notice pre { padding: .8rem 1rem; overflow-x: auto; border: 1px solid var(--code-line); border-radius: 10px; background: var(--code-bg); }
+
+  .site-footer { border-top: 1px solid var(--border); color: var(--muted); font-size: .88rem; }
+  .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; padding-top: 1.75rem; padding-bottom: 2.5rem; }
+  .footer-inner p { margin: 0; }
+  .site-footer a { color: inherit; }
+  .site-footer a:hover { color: var(--accent); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+
+  @media print {
+    .site-header, .site-footer, .read-progress, .toc-side, .toc-mobile, .post-end, .pager, .code-tools, .back-link, .meta-link { display: none !important; }
+    body { background: #fff; color: #000; }
+    .layout { display: block; }
+    .codeblock pre { white-space: pre-wrap; }
+    .codeblock pre code { white-space: pre-wrap; }
+    .sec-goals, .sec-story, .sec-summary, .codeblock, .table-wrap { break-inside: avoid; box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到主要內容</a>
+<div class="read-progress" id="read-progress" aria-hidden="true"></div>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#/">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <circle class="logo-ball" cx="15" cy="15" r="12"/>
+        <path class="logo-strands" fill="none" stroke-width="1.7" stroke-linecap="round" d="M3.7 10.9C10 11.5 17 17 21 25.4M3.2 17.1C8 17.5 12 21 14 27M8.1 5.2C14 8 21 14 25.4 21M14 3.1C19 6 24 10.5 27 16M21 4.6C16 9 10 16 6.5 23.5"/>
+        <path class="logo-tail" fill="none" stroke-width="2.2" stroke-linecap="round" d="M23.5 23.5c2.5 2 5.5 2.5 6.5 5.5"/>
+      </svg>
+      <span>Rust 從放棄到熱情</span>
+    </a>
+    <nav class="site-nav" aria-label="主要導覽">
+      <a class="nav-link" href="#/" data-nav="">課程總覽</a>
+      <a class="nav-link" href="#/guide" data-nav="guide">課程說明</a>
+      <a class="icon-btn" href="https://github.com/chyhhwen/Rust-From-Giving-Up-to-Passion" target="_blank" rel="noopener noreferrer" aria-label="GitHub 原始碼" title="GitHub 原始碼">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>
+      </a>
+      <button class="icon-btn" id="theme-toggle" type="button" aria-label="深色模式" aria-pressed="false" title="切換深色／淺色模式">
+        <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <noscript>
+    <div class="wrap"><div class="notice">
+      <h1>需要 JavaScript</h1>
+      <p>這個網站用 JavaScript 讀取各天的 <code>README.md</code> 來顯示課程內容。你也可以直接到 <a href="https://github.com/chyhhwen/Rust-From-Giving-Up-to-Passion">GitHub</a> 閱讀。</p>
+    </div></div>
+  </noscript>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>Rust 從放棄到熱情 · 以 <a href="https://github.com/chyhhwen/trade-system" target="_blank" rel="noopener noreferrer">trade-system</a> 為教材 · 「<a href="https://github.com/chyhhwen/Rust-From-Getting-Started-to-Giving-Up" target="_blank" rel="noopener noreferrer">Rust 從入門到放棄</a>」的續集</p>
+    <p>內容以 Apache License 2.0 授權 · <a href="https://github.com/chyhhwen/Rust-From-Giving-Up-to-Passion" target="_blank" rel="noopener noreferrer">GitHub 原始碼</a></p>
+  </div>
+</footer>
+<div class="visually-hidden" id="sr-status" aria-live="polite"></div>
+
+<!-- Markdown 解析（marked）與程式碼上色（highlight.js），固定版本並檢查檔案雜湊 -->
+<script src="https://cdn.jsdelivr.net/npm/marked@18.4.0/lib/marked.umd.js" integrity="sha384-q0Ed2cIgG59L08dbSZaVh5GSCi24H034ZHkNOQP6BLSNbmwkJR1wgtdzhmCWOcQy" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/highlight.min.js" integrity="sha384-wjfDDhOPPdjtva8vWBhWeVprSpmxisEu5aYT3q1JyACqXpdKpo3PWZTMVq24MBix" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+(() => {
+  'use strict';
+
+  /* ---------- 設定：換了 GitHub 帳號、repo 名稱或分支時改這裡 ---------- */
+  const REPO = 'chyhhwen/Rust-From-Giving-Up-to-Passion';
+  const BRANCH = 'main';
+  const GITHUB = `https://github.com/${REPO}`;
+  const SITE_NAME = 'Rust 從放棄到熱情';
+  const KEY_DONE = 'passion30:done';
+  const KEY_LAST = 'passion30:last';
+  const KEY_THEME = 'passion30:theme';
+
+  const main = document.getElementById('main');
+  const progressBar = document.getElementById('read-progress');
+  const srStatus = document.getElementById('sr-status');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+  const LOGO_SVG = document.querySelector('.brand .logo').outerHTML;
+  const YARN_ART = `
+    <svg class="yarn-art" viewBox="0 0 220 220" aria-hidden="true" focusable="false">
+      <defs>
+        <radialGradient id="yarn-grad" cx="38%" cy="32%" r="72%">
+          <stop offset="0" class="yarn-stop-1"/>
+          <stop offset="1" class="yarn-stop-2"/>
+        </radialGradient>
+        <clipPath id="yarn-clip"><circle cx="104" cy="100" r="80"/></clipPath>
+      </defs>
+      <ellipse class="yarn-shadow" cx="108" cy="198" rx="68" ry="8"/>
+      <circle cx="104" cy="100" r="80" fill="url(#yarn-grad)"/>
+      <g class="yarn-strands" clip-path="url(#yarn-clip)" fill="none" stroke-linecap="round">
+        <path d="M14 46C74 56 136 104 164 196"/>
+        <path d="M2 82C62 88 114 128 134 208"/>
+        <path d="M-6 120C44 124 88 152 102 214"/>
+        <path d="M40 8C100 30 160 86 200 158"/>
+        <path d="M86 -6C136 20 184 64 214 114"/>
+        <path d="M184 34C136 62 84 126 66 200"/>
+        <path d="M206 74C160 98 120 146 112 214"/>
+      </g>
+      <path class="yarn-tail" fill="none" stroke-linecap="round" d="M160 152C186 166 206 176 202 194S170 212 150 204"/>
+    </svg>`;
+
+  /* ---------- 小工具 ---------- */
+  const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESCAPES[c]);
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const decodeHash = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
+  // 和 GitHub 一樣的標題錨點規則：去掉標點、空白換成 -
+  const slugify = (s) => s.trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu, '').replace(/ /g, '-');
+
+  function markedLib() {
+    if (!window.marked || typeof window.marked.parse !== 'function') {
+      throw new Error('Markdown 解析器（marked）沒有載入成功，可能是連不到 cdn.jsdelivr.net。');
+    }
+    return window.marked;
+  }
+  const renderMd = (s) => markedLib().parse(s, { gfm: true });
+  const renderInline = (s) => markedLib().parseInline(s, { gfm: true });
+  function toPlain(mdText) {
+    const el = document.createElement('div');
+    el.innerHTML = renderInline(mdText);
+    return el.textContent.trim();
+  }
+
+  const store = {
+    get(key, fallback) {
+      try { const v = localStorage.getItem(key); return v == null ? fallback : JSON.parse(v); } catch { return fallback; }
+    },
+    set(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* 無痕模式等情況存不了，就算了 */ }
+    },
+  };
+  const savedDone = store.get(KEY_DONE, []);
+  const doneSet = new Set(Array.isArray(savedDone) ? savedDone : []);
+
+  function announce(message) {
+    srStatus.textContent = '';
+    requestAnimationFrame(() => { srStatus.textContent = message; });
+  }
+
+  /* ---------- 讀檔（同一個檔案只抓一次） ---------- */
+  const textCache = new Map();
+  function fetchText(path) {
+    let promise = textCache.get(path);
+    if (!promise) {
+      promise = fetch(path)
+        .then((res) => {
+          if (!res.ok) throw new Error(`讀取 ${path} 失敗（HTTP ${res.status}）`);
+          return res.text();
+        })
+        .then((text) => text.replace(/\r\n?/g, '\n'));
+      textCache.set(path, promise);
+      promise.catch(() => textCache.delete(path));
+    }
+    return promise;
+  }
+
+  /* ---------- 解析 Markdown 結構 ---------- */
+
+  // 依「## 標題」切段；``` 程式碼區塊裡的 # 不算標題
+  function splitSections(text) {
+    const head = [];
+    const sections = [];
+    let current = null;
+    let fence = '';
+    for (const line of text.split('\n')) {
+      const f = /^\s*(`{3,}|~{3,})/.exec(line);
+      if (f) {
+        if (!fence) fence = f[1];
+        else if (f[1][0] === fence[0] && f[1].length >= fence.length) fence = '';
+      } else if (!fence && /^##\s/.test(line)) {
+        current = { title: line.replace(/^##\s+/, '').replace(/\s+#+\s*$/, '').trim(), lines: [] };
+        sections.push(current);
+        continue;
+      }
+      (current ? current.lines : head).push(line);
+    }
+    return { head, sections };
+  }
+
+  function firstParagraph(lines) {
+    const out = [];
+    for (const line of lines) {
+      const t = line.trim();
+      if (!t) { if (out.length) break; continue; }
+      if (!out.length && /^(#|>|\||```|~~~|[-*+]\s|\d+\.\s)/.test(t)) continue;
+      out.push(t);
+    }
+    return out.join('\n');
+  }
+
+  // 根目錄 README.md：標題、簡介、「課程大綱」的週次與每一天
+  function parseCourse(text) {
+    const { head, sections } = splitSections(text);
+    const h1Index = head.findIndex((l) => /^#\s/.test(l));
+    const fullTitle = h1Index >= 0 ? head[h1Index].replace(/^#\s+/, '').trim() : SITE_NAME;
+    const cut = fullTitle.search(/[：:]/);
+    const title = cut > 0 ? fullTitle.slice(0, cut).trim() : fullTitle;
+    const subtitle = cut > 0 ? fullTitle.slice(cut + 1).trim() : '';
+    const intro = firstParagraph(head.slice(h1Index + 1));
+
+    const outline = sections.find((s) => /課程大綱/.test(s.title)) || null;
+    const groups = [];
+    const days = [];
+    let group = null;
+    for (const line of outline ? outline.lines : []) {
+      const g = /^###\s+(.+?)\s*#*\s*$/.exec(line);
+      if (g) {
+        group = { title: g[1], days: [] };
+        groups.push(group);
+        continue;
+      }
+      // | [Day 1](day01/README.md) | 安裝、Cargo 與第一支程式 |
+      const row = /^\|\s*\[([^\]]+)\]\(\s*(?:\.\/)?([^)\s]+)\s*\)\s*\|\s*(.*?)\s*\|?\s*$/.exec(line);
+      if (!row) continue;
+      const idMatch = /^(day\d+)\/README\.md$/i.exec(row[2]);
+      if (!idMatch) continue;
+      if (!group) {
+        group = { title: '課程', days: [] };
+        groups.push(group);
+      }
+      const num = Number((/\d+/.exec(row[1]) || /\d+/.exec(idMatch[1]))[0]);
+      const day = {
+        id: idMatch[1].toLowerCase(),
+        num,
+        label: row[1].trim(),
+        title: row[3],
+        path: row[2],
+        dir: row[2].slice(0, row[2].lastIndexOf('/') + 1),
+      };
+      group.days.push(day);
+      days.push(day);
+    }
+    days.forEach((d, i) => {
+      d.prev = days[i - 1] || null;
+      d.next = days[i + 1] || null;
+    });
+    // 大綱以外的段落（事前準備、怎麼使用……）放到「課程說明」頁
+    const guide = sections
+      .filter((s) => s !== outline)
+      .map((s) => `## ${s.title}\n${s.lines.join('\n')}`)
+      .join('\n\n');
+    return { fullTitle, title, subtitle, intro, groups, days, guide };
+  }
+
+  // 每一天的 README.md：拿掉最上面的標題、導覽列，把「> 第一週…·預計 1 小時」變成標籤
+  function parseLesson(text) {
+    const lines = text.split('\n');
+    const firstH2 = lines.findIndex((l) => /^##\s/.test(l));
+    const headEnd = firstH2 < 0 ? lines.length : firstH2;
+    let h1 = '';
+    const meta = [];
+    const keep = [];
+    for (let i = 0; i < headEnd; i++) {
+      const line = lines[i];
+      if (!h1 && /^#\s/.test(line)) { h1 = line.replace(/^#\s+/, '').trim(); continue; }
+      if (/^\s*\[[^\]]*\]\([^)]*README\.md\)/.test(line)) continue;
+      if (/^>\s?/.test(line) && !keep.some((l) => l.trim())) { meta.push(line.replace(/^>\s?/, '')); continue; }
+      keep.push(line);
+    }
+    const m = /^(.+?)\s*[｜|]\s*(.+)$/.exec(h1);
+    return {
+      title: m ? m[2] : h1,
+      chips: meta.join(' ').split(/\s*[·・]\s*/).map((s) => s.trim()).filter(Boolean),
+      body: keep.concat(lines.slice(headEnd)).join('\n'),
+    };
+  }
+
+  // 首頁列表的摘要：用「生活小故事」的標題，沒有的話用第一個目標
+  function teaserOf(text) {
+    const story = /^##\s+生活小故事\s*[：:]\s*(.+?)\s*$/m.exec(text);
+    if (story) return `<span class="post-tag">生活小故事</span>${renderInline(story[1])}`;
+    const goal = /^##\s+今天的目標\s*\n(?:\s*\n)*[-*]\s+(.+)$/m.exec(text);
+    return goal ? renderInline(goal[1]) : '';
+  }
+
+  let coursePromise = null;
+  function loadCourse() {
+    if (!coursePromise) {
+      coursePromise = fetchText('README.md').then(parseCourse);
+      coursePromise.catch(() => { coursePromise = null; });
+    }
+    return coursePromise;
+  }
+
+  /* ---------- 把 marked 產生的 HTML 加工成文章 ---------- */
+
+  // README 裡的相對連結：其他天 → 站內頁面；其他檔案 → GitHub
+  function resolveLink(href, ctx) {
+    if (/^[a-z][a-z\d+.-]*:/i.test(href) || href.startsWith('//')) {
+      return { href, external: /^(https?:)?\/\//i.test(href) };
+    }
+    if (href.startsWith('#')) return { href: `${ctx.route}/${href.slice(1)}` };
+    const at = href.indexOf('#');
+    const hash = at >= 0 ? href.slice(at + 1) : '';
+    const pathPart = at >= 0 ? href.slice(0, at) : href;
+    const path = new URL(pathPart, `https://example.invalid/${ctx.dir}`).pathname.replace(/^\/+/, '');
+    const day = /^(day\d+)\/(README\.md)?$/i.exec(path);
+    if (day) return { href: `#/${day[1].toLowerCase()}${hash ? `/${hash}` : ''}` };
+    if (/^(README\.md)?$/i.test(path)) return { href: hash ? `#/guide/${hash}` : '#/' };
+    const kind = path.endsWith('/') ? 'tree' : 'blob';
+    return { href: `${GITHUB}/${kind}/${BRANCH}/${path}${hash ? `#${hash}` : ''}`, external: true };
+  }
+
+  function fixLinks(root, ctx) {
+    if (!root) return;
+    root.querySelectorAll('a[href]').forEach((a) => {
+      const { href, external } = resolveLink(a.getAttribute('href'), ctx);
+      a.setAttribute('href', href);
+      if (external) {
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+      }
+    });
+  }
+
+  const LANG_LABELS = {
+    rust: 'Rust', rs: 'Rust', toml: 'TOML', json: 'JSON', js: 'JavaScript', javascript: 'JavaScript',
+    ts: 'TypeScript', typescript: 'TypeScript', html: 'HTML', xml: 'XML', css: 'CSS',
+    bash: 'Shell', sh: 'Shell', shell: 'Shell', powershell: 'PowerShell', diff: 'Diff', yaml: 'YAML',
+  };
+
+  function decorateCode(code) {
+    const pre = code.parentElement;
+    const lang = ((/(?:^|\s)language-([\w+-]+)/.exec(code.className) || [])[1] || '').toLowerCase();
+    if (lang && lang !== 'text' && lang !== 'plaintext' && window.hljs && window.hljs.getLanguage(lang)) {
+      try { window.hljs.highlightElement(code); } catch { /* 上色失敗就顯示原本的文字 */ }
+    } else {
+      paintTerminal(code);
+    }
+    const box = document.createElement('div');
+    box.className = 'codeblock';
+    pre.replaceWith(box);
+    box.append(pre);
+    const tools = document.createElement('div');
+    tools.className = 'code-tools';
+    tools.innerHTML = `${LANG_LABELS[lang] ? `<span class="code-lang">${LANG_LABELS[lang]}</span>` : ''}`
+      + '<button type="button" class="copy-btn" aria-label="複製這段程式碼">複製</button>';
+    box.append(tools);
+  }
+
+  // ```text 區塊：替 cargo 狀態、測試結果、rustc 錯誤訊息上色（模仿終端機的顏色）
+  const CARGO_STATUS = /^(\s*)(Compiling|Checking|Finished|Running|Downloaded|Downloading|Updating|Locking|Adding|Fresh|Blocking|Doc-tests|Documenting|Installing|Installed|Replacing|Removed|Packaging|Creating|Created|Executable|Generated)(\s.*)?$/;
+
+  function paintTerminal(code) {
+    const src = code.textContent;
+    const state = { diag: /^(error|warning)(\[[\w-]+\])?:/m.test(src), level: 't-err' };
+    let changed = false;
+    const html = src.split('\n').map((line) => {
+      const painted = paintLine(line, state);
+      if (painted === null) return esc(line);
+      changed = true;
+      return painted;
+    });
+    if (changed) code.innerHTML = html.join('\n');
+  }
+
+  function paintLine(line, state) {
+    const span = (cls, s) => `<span class="${cls}">${esc(s)}</span>`;
+    let m;
+    if ((m = CARGO_STATUS.exec(line))) return esc(m[1]) + span('t-ok', m[2]) + esc(m[3] || '');
+    if ((m = /^(test .+ \.\.\. )(ok|FAILED|ignored)(.*)$/.exec(line))) {
+      return esc(m[1]) + span(m[2] === 'ok' ? 't-ok' : m[2] === 'FAILED' ? 't-err' : 't-warn', m[2]) + esc(m[3]);
+    }
+    if ((m = /^(test result: )(ok|FAILED)(.*)$/.exec(line))) return esc(m[1]) + span(m[2] === 'ok' ? 't-ok' : 't-err', m[2]) + esc(m[3]);
+    if ((m = /^(thread '.*?' (?:\(\d+\) )?panicked at)(.*)$/.exec(line))) return span('t-err', m[1]) + esc(m[2]);
+    if ((m = /^(> )(.+)$/.exec(line))) return span('t-prompt', m[1]) + span('t-cmd', m[2]);
+    if (!state.diag) return null;
+    if ((m = /^(error|warning)(\[[\w-]+\])?(:)(.*)$/.exec(line))) {
+      state.level = m[1] === 'error' ? 't-err' : 't-warn';
+      return span(state.level, m[1] + (m[2] || '')) + esc(m[3]) + span('t-strong', m[4]);
+    }
+    if ((m = /^(\s*)(-->|:::)(.*)$/.exec(line))) return esc(m[1]) + span('t-gutter', m[2]) + esc(m[3]);
+    if ((m = /^(\s*)(=\s*)?(help|note)(:)(.*)$/.exec(line))) {
+      return esc(m[1]) + (m[2] ? span('t-gutter', m[2]) : '') + span(m[3] === 'help' ? 't-help' : 't-note', m[3]) + esc(m[4] + m[5]);
+    }
+    if ((m = /^(\s*\d*\s*\|)(.*)$/.exec(line))) {
+      const gutter = span('t-gutter', m[1]);
+      const rest = m[2];
+      let k;
+      if ((k = /^(\s*)(\^+.*)$/.exec(rest))) return gutter + esc(k[1]) + span(state.level, k[2]);
+      if ((k = /^(\s*)(-+(?:\s.*)?)$/.exec(rest))) return gutter + esc(k[1]) + span('t-gutter', k[2]);
+      if ((k = /^(\s*)(\++|~+)(.*)$/.exec(rest))) return gutter + esc(k[1]) + span('t-help', k[2]) + esc(k[3]);
+      return gutter + esc(rest);
+    }
+    if ((m = /^(\s*\.\.\.)$/.exec(line))) return span('t-gutter', m[1]);
+    return null;
+  }
+
+  const SECTION_KINDS = [
+    [/^今天的目標/, 'goals'],
+    [/^生活小故事/, 'story'],
+    [/^對照\s*trade-system/i, 'compare'],
+    [/^常見錯誤/, 'errors'],
+    [/^題目/, 'exercises'],
+    [/^小結/, 'summary'],
+    [/^延伸閱讀/, 'reading'],
+  ];
+
+  // 每個 h2 和它後面的內容包成一個 <section>，方便替不同段落換樣式
+  function wrapSections(root) {
+    let section = null;
+    for (const el of [...root.children]) {
+      if (el.tagName === 'H2') {
+        const text = el.textContent.trim();
+        const kind = (SECTION_KINDS.find(([re]) => re.test(text)) || [])[1];
+        section = document.createElement('section');
+        section.className = kind ? `sec sec-${kind}` : 'sec';
+        el.before(section);
+        section.append(el);
+        if (kind === 'story') splitStoryHeading(el);
+      } else if (section) {
+        section.append(el);
+      }
+    }
+  }
+
+  // 「生活小故事：搬新家，先看平面圖」→ 小標「生活小故事」＋標題「搬新家，先看平面圖」
+  function splitStoryHeading(h2) {
+    const first = h2.firstChild;
+    if (!first || first.nodeType !== Node.TEXT_NODE) return;
+    const m = /^\s*生活小故事\s*[：:]\s*/.exec(first.nodeValue);
+    if (!m) return;
+    first.nodeValue = first.nodeValue.slice(m[0].length);
+    const eyebrow = document.createElement('span');
+    eyebrow.className = 'h-eyebrow';
+    eyebrow.textContent = '生活小故事';
+    h2.prepend(eyebrow);
+  }
+
+  // 回傳目錄用的標題清單
+  function enhance(root, ctx) {
+    const toc = [];
+    const used = new Set();
+    root.querySelectorAll('h2, h3, h4').forEach((h) => {
+      const text = h.textContent.trim();
+      const base = slugify(text) || 'section';
+      let id = base;
+      for (let i = 1; used.has(id); i++) id = `${base}-${i}`;
+      used.add(id);
+      h.id = id;
+      if (h.tagName !== 'H4') toc.push({ id, text, level: h.tagName === 'H2' ? 2 : 3 });
+    });
+    fixLinks(root, ctx);
+    root.querySelectorAll('img[src]').forEach((img) => {
+      const src = img.getAttribute('src');
+      if (!/^([a-z][a-z\d+.-]*:|\/)/i.test(src)) img.setAttribute('src', ctx.dir + src);
+      img.loading = 'lazy';
+    });
+    root.querySelectorAll('table').forEach((table) => {
+      const box = document.createElement('div');
+      box.className = 'table-wrap';
+      table.replaceWith(box);
+      box.append(table);
+    });
+    root.querySelectorAll('pre > code').forEach(decorateCode);
+    wrapSections(root);
+    return toc;
+  }
+
+  function fillToc(entries, route) {
+    const list = entries.length >= 2
+      ? `<ol>${entries.map((e) => `<li class="toc-l${e.level}"><a href="${route}/${encodeURIComponent(e.id)}" data-id="${esc(e.id)}">${esc(e.text)}</a></li>`).join('')}</ol>`
+      : '';
+    main.querySelectorAll('.toc').forEach((nav) => { nav.innerHTML = list; });
+    main.querySelectorAll('.toc-side, .toc-mobile').forEach((el) => { el.hidden = !list; });
+  }
+
+  /* ---------- 畫面 ---------- */
+
+  function tocShell(where) {
+    return where === 'side'
+      ? '<aside class="toc-side" hidden><p class="toc-title">本篇目錄</p><nav class="toc" aria-label="本篇目錄"></nav></aside>'
+      : '<details class="toc-mobile" hidden><summary>本篇目錄</summary><nav class="toc" aria-label="本篇目錄"></nav></details>';
+  }
+
+  function pagerView(prev, next) {
+    const link = (item, cls) => item
+      ? `<a class="pager-link ${cls}" href="${item.href}"><span class="pager-dir">${item.dir}</span><span class="pager-title">${item.label}</span></a>`
+      : '';
+    return `<nav class="pager" aria-label="上一篇與下一篇">${link(prev, 'prev')}${link(next, 'next')}</nav>`;
+  }
+
+  const dayLink = (d) => `${esc(d.label)}｜${renderInline(d.title)}`;
+
+  function doneButton(day, done) {
+    return `<button type="button" class="btn ${done ? 'btn-done' : 'btn-primary'}" data-action="toggle-done" data-id="${day.id}" data-label="${esc(day.label)}" aria-pressed="${done}">${done ? '✓ 已完成' : `完成 ${esc(day.label)}`}</button>`;
+  }
+
+  function postView(day) {
+    const done = doneSet.has(day.id);
+    return `
+      <li class="post${done ? ' is-done' : ''}" data-id="${day.id}">
+        <a href="#/${day.id}">
+          <span class="post-num" aria-hidden="true">${pad2(day.num)}</span>
+          <span class="post-main">
+            <span class="post-title"><span class="visually-hidden">${esc(day.label)}：</span>${renderInline(day.title)}${done ? '<span class="visually-hidden">（已完成）</span>' : ''}</span>
+            <span class="post-excerpt is-loading"></span>
+          </span>
+        </a>
+      </li>`;
+  }
+
+  function groupView(group) {
+    const cut = group.title.search(/[：:]/);
+    const eyebrow = cut > 0 ? group.title.slice(0, cut) : '';
+    const name = cut > 0 ? group.title.slice(cut + 1) : group.title;
+    const nums = group.days.map((d) => d.num);
+    const range = nums.length > 1 ? `Day ${nums[0]} – ${nums[nums.length - 1]}` : nums.length ? `Day ${nums[0]}` : '';
+    const doneCount = group.days.filter((d) => doneSet.has(d.id)).length;
+    return `
+      <section class="week">
+        <header class="week-head">
+          ${eyebrow ? `<p class="week-eyebrow">${esc(eyebrow)}</p>` : ''}
+          <h2 class="week-title">${renderInline(name)}</h2>
+          <p class="week-range">${range}${doneCount ? ` · 完成 ${doneCount}/${group.days.length}` : ''}</p>
+        </header>
+        <ol class="posts">${group.days.map(postView).join('')}</ol>
+      </section>`;
+  }
+
+  function homeView(course) {
+    const total = course.days.length;
+    const doneCount = course.days.filter((d) => doneSet.has(d.id)).length;
+    const first = course.days[0];
+    // 「繼續」：上次讀的那一天；如果它已經完成，就往後找第一個還沒完成的
+    let resume = course.days.find((d) => d.id === store.get(KEY_LAST, null)) || null;
+    while (resume && doneSet.has(resume.id) && resume.next) resume = resume.next;
+    const start = resume && resume !== first
+      ? `<a class="btn btn-primary" href="#/${resume.id}">繼續 ${esc(resume.label)} <span aria-hidden="true">→</span></a>`
+      : first ? `<a class="btn btn-primary" href="#/${first.id}">從 ${esc(first.label)} 開始 <span aria-hidden="true">→</span></a>` : '';
+    const progress = doneCount ? `
+      <div class="hero-progress">
+        <div class="meter" role="progressbar" aria-label="學習進度" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${doneCount}"><span style="width:${Math.round((doneCount / total) * 100)}%"></span></div>
+        <p>${doneCount === total ? `${total} 天全部完成，恭喜你沒有放棄！` : `已完成 <strong>${doneCount}</strong> / ${total} 天`}</p>
+      </div>` : '';
+    return `
+      <section class="hero">
+        <div class="wrap hero-grid">
+          <div class="hero-text">
+            ${course.subtitle ? `<p class="hero-kicker">${renderInline(course.subtitle)}</p>` : ''}
+            <h1 class="hero-title">${renderInline(course.title)}</h1>
+            ${course.intro ? `<p class="hero-intro">${renderInline(course.intro)}</p>` : ''}
+            <div class="hero-actions">${start}<a class="btn btn-ghost" href="#/guide">課程說明</a></div>
+            ${progress}
+          </div>
+          <div class="hero-art">${YARN_ART}</div>
+        </div>
+      </section>
+      <div class="wrap outline" role="region" aria-label="課程大綱">
+        ${course.groups.map(groupView).join('')}
+      </div>`;
+  }
+
+  function lessonView(day, lesson) {
+    const done = doneSet.has(day.id);
+    const chips = lesson.chips.map((c) => `<span class="chip">${renderInline(c)}</span>`).join('');
+    const prev = day.prev
+      ? { href: `#/${day.prev.id}`, dir: '← 上一篇', label: dayLink(day.prev) }
+      : { href: '#/guide', dir: '← 開始之前', label: '課程說明' };
+    const next = day.next
+      ? { href: `#/${day.next.id}`, dir: '下一篇 →', label: dayLink(day.next) }
+      : { href: '#/', dir: '全部讀完了', label: '回到課程總覽 →' };
+    return `
+      <div class="wrap page">
+        <div class="layout">
+          <div class="layout-main">
+            <header class="post-header">
+              <a class="back-link" href="#/">← 課程總覽</a>
+              <p class="post-kicker">DAY ${pad2(day.num)}</p>
+              <h1 class="article-title">${renderInline(lesson.title || day.title)}</h1>
+              <div class="post-meta">
+                ${chips}
+                <span class="chip chip-done" data-done-chip${done ? '' : ' hidden'}>✓ 已完成</span>
+                <a class="meta-link" href="${GITHUB}/tree/${BRANCH}/${day.dir}" target="_blank" rel="noopener noreferrer">練習檔與解答 ↗</a>
+              </div>
+            </header>
+            ${tocShell('mobile')}
+            <article class="prose" data-progress>${renderMd(lesson.body)}</article>
+            <section class="post-end" aria-label="學習進度">
+              <div>
+                <p class="post-end-title" data-done-title>${done ? '這一天完成了，下一篇見！' : '讀完了嗎？'}</p>
+                <p class="post-end-note">寫完練習後把這一天打勾，首頁會幫你記住進度（只存在這個瀏覽器）。</p>
+              </div>
+              ${doneButton(day, done)}
+            </section>
+            ${pagerView(prev, next)}
+          </div>
+          ${tocShell('side')}
+        </div>
+      </div>`;
+  }
+
+  function guideView(course) {
+    const first = course.days[0];
+    return `
+      <div class="wrap page">
+        <div class="layout">
+          <div class="layout-main">
+            <header class="post-header">
+              <a class="back-link" href="#/">← 課程總覽</a>
+              <p class="post-kicker">開始之前</p>
+              <h1 class="article-title">課程說明</h1>
+              ${course.intro ? `<p class="post-lead">${renderInline(course.intro)}</p>` : ''}
+            </header>
+            ${tocShell('mobile')}
+            <article class="prose" data-progress>${renderMd(course.guide)}</article>
+            ${pagerView(null, first ? { href: `#/${first.id}`, dir: '準備好了就開始 →', label: dayLink(first) } : null)}
+          </div>
+          ${tocShell('side')}
+        </div>
+      </div>`;
+  }
+
+  function showLoading() {
+    main.innerHTML = `<div class="wrap"><div class="loading" role="status">${LOGO_SVG}<p>載入中…</p></div></div>`;
+  }
+
+  function showError(err) {
+    view.ready = false;
+    const isFile = location.protocol === 'file:';
+    const message = esc(err && err.message ? err.message : String(err));
+    main.innerHTML = `
+      <div class="wrap"><div class="notice" role="alert">
+        <h1>內容載入失敗</h1>
+        ${isFile ? `
+          <p>看起來你是直接用瀏覽器打開 <code>index.html</code>。瀏覽器不允許網頁讀取電腦裡的其他檔案，所以讀不到各天的 <code>README.md</code>。</p>
+          <p>請在 repo 根目錄啟動本機伺服器，再用瀏覽器打開 <code>http://localhost:8000/</code>：</p>
+          <pre><code>python -m http.server 8000</code></pre>
+          <p>Windows 上如果 <code>python</code> 打不開，改用 <code>py -m http.server 8000</code>。</p>` : `
+          <p>${message}</p>
+          <p>請稍後重新整理，或直接到 <a href="${GITHUB}" target="_blank" rel="noopener noreferrer">GitHub</a> 閱讀課程內容。</p>`}
+        <p><button type="button" class="btn btn-ghost" data-action="retry">重新載入</button></p>
+      </div></div>`;
+    document.title = `載入失敗 · ${SITE_NAME}`;
+  }
+
+  /* ---------- 路由：#/ 首頁、#/guide 課程說明、#/day01 文章、#/day01/段落 ---------- */
+
+  let navId = 0;
+  let view = { key: null, ready: false };
+  let previousKey = null;
+
+  // 等待資料；太慢才顯示「載入中」，換頁了就丟掉舊結果
+  async function load(nav, promise) {
+    const timer = setTimeout(() => { if (nav === navId) showLoading(); }, 150);
+    try {
+      const value = await promise;
+      return nav === navId ? value : null;
+    } catch (err) {
+      if (nav === navId) showError(err);
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function finish(nav, { title, section, scroll }) {
+    if (nav !== navId) return;
+    document.title = title;
+    view.ready = true;
+    setupSpy();
+    let scrolled = section ? scrollToSection(section, false) : false;
+    if (!scrolled && scroll) scrolled = scroll();
+    if (!scrolled) window.scrollTo(0, 0);
+    if (nav > 1) {
+      const h1 = main.querySelector('h1');
+      if (h1) {
+        h1.setAttribute('tabindex', '-1');
+        h1.focus({ preventScroll: true });
+      }
+    }
+    onScroll();
+  }
+
+  function scrollToSection(id, smooth) {
+    const el = id && document.getElementById(id);
+    if (!el || !main.contains(el)) return false;
+    el.scrollIntoView({ behavior: smooth && !reducedMotion.matches ? 'smooth' : 'auto', block: 'start' });
+    return true;
+  }
+
+  function parseHash() {
+    const raw = decodeHash(location.hash.replace(/^#/, ''));
+    if (raw && !raw.startsWith('/')) return { page: '', section: '', anchor: raw };
+    const parts = raw.replace(/^\/+/, '').split('/');
+    return { page: parts[0] || '', section: parts.slice(1).join('/') };
+  }
+
+  function setNavCurrent(page) {
+    document.querySelectorAll('.nav-link[data-nav]').forEach((a) => {
+      if (a.dataset.nav === page) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+  }
+
+  function route() {
+    const { page, section, anchor } = parseHash();
+    // 舊式錨點（#標題）：當成目前頁面的段落
+    if (anchor !== undefined && view.ready && scrollToSection(anchor, true)) return;
+    // 同一頁只換段落：直接捲動，不重畫
+    if (anchor === undefined && page === view.key && view.ready) {
+      if (!scrollToSection(section, true)) window.scrollTo(0, 0);
+      return;
+    }
+    const nav = ++navId;
+    previousKey = view.key;
+    view = { key: page, ready: false };
+    setNavCurrent(page);
+    const day = /^day0*(\d+)$/i.exec(page);
+    const task = page === '' ? renderHome(nav)
+      : page === 'guide' ? renderGuide(nav, section)
+      : day ? renderLesson(nav, Number(day[1]), section)
+      : renderNotFound(nav);
+    task.catch((err) => {
+      console.error(err);
+      if (nav === navId) showError(err);
+    });
+  }
+
+  async function renderHome(nav) {
+    const course = await load(nav, loadCourse());
+    if (!course) return;
+    main.innerHTML = homeView(course);
+    fixLinks(main.querySelector('.hero-intro'), { dir: '', route: '#/' });
+    // 摘要慢慢補上（順便把每一天的內容先存起來，點進去就不用再等）
+    course.days.forEach((day) => {
+      fetchText(day.path).then((text) => {
+        if (nav !== navId) return;
+        const el = main.querySelector(`.post[data-id="${day.id}"] .post-excerpt`);
+        if (!el) return;
+        el.innerHTML = teaserOf(text);
+        el.classList.remove('is-loading');
+      }).catch(() => {
+        if (nav === navId) main.querySelector(`.post[data-id="${day.id}"] .post-excerpt`)?.remove();
+      });
+    });
+    const cameFrom = course.days.find((d) => d.id === previousKey);
+    finish(nav, {
+      title: course.fullTitle,
+      // 從某一天回到首頁時，捲到那一天的位置
+      scroll: () => {
+        const item = cameFrom && main.querySelector(`.post[data-id="${cameFrom.id}"]`);
+        if (!item) return false;
+        item.scrollIntoView({ block: 'center' });
+        item.classList.add('flash');
+        setTimeout(() => item.classList.remove('flash'), 1400);
+        return true;
+      },
+    });
+  }
+
+  async function renderLesson(nav, num, section) {
+    const course = await load(nav, loadCourse());
+    if (!course) return;
+    const day = course.days.find((d) => d.num === num);
+    if (!day) return renderNotFound(nav);
+    if (view.key !== day.id) {
+      // 把 #/day1 之類的網址整理成 #/day01
+      view.key = day.id;
+      history.replaceState(null, '', `#/${day.id}${section ? `/${encodeURIComponent(section)}` : ''}`);
+    }
+    const text = await load(nav, fetchText(day.path));
+    if (text == null) return;
+    const lesson = parseLesson(text);
+    main.innerHTML = lessonView(day, lesson);
+    const route = `#/${day.id}`;
+    fillToc(enhance(main.querySelector('.prose'), { dir: day.dir, route }), route);
+    store.set(KEY_LAST, day.id);
+    finish(nav, { title: `${day.label}｜${toPlain(lesson.title || day.title)} · ${SITE_NAME}`, section });
+    if (day.next) fetchText(day.next.path).catch(() => {});
+  }
+
+  async function renderGuide(nav, section) {
+    const course = await load(nav, loadCourse());
+    if (!course) return;
+    main.innerHTML = guideView(course);
+    fixLinks(main.querySelector('.post-lead'), { dir: '', route: '#/guide' });
+    fillToc(enhance(main.querySelector('.prose'), { dir: '', route: '#/guide' }), '#/guide');
+    finish(nav, { title: `課程說明 · ${SITE_NAME}`, section });
+  }
+
+  async function renderNotFound(nav) {
+    main.innerHTML = `
+      <div class="wrap"><div class="notice">
+        <p class="post-kicker">404</p>
+        <h1>找不到這一頁</h1>
+        <p>這個網址沒有對應的課程內容，可能是打錯字了。</p>
+        <p><a class="btn btn-primary" href="#/">回到課程總覽</a></p>
+      </div></div>`;
+    finish(nav, { title: `找不到頁面 · ${SITE_NAME}` });
+  }
+
+  /* ---------- 閱讀進度條、目錄跟著捲動 ---------- */
+
+  let spyHeads = [];
+  let spyLinks = new Map();
+  let spyActive = null;
+
+  function setupSpy() {
+    spyHeads = [...main.querySelectorAll('.prose h2[id], .prose h3[id]')];
+    spyLinks = new Map();
+    main.querySelectorAll('.toc a[data-id]').forEach((a) => {
+      const list = spyLinks.get(a.dataset.id) || [];
+      list.push(a);
+      spyLinks.set(a.dataset.id, list);
+    });
+    spyActive = null;
+  }
+
+  const headerHeight = () => document.querySelector('.site-header').offsetHeight;
+
+  function updateSpy() {
+    if (!spyHeads.length) return;
+    // 標題捲到頁首下方這條線以上，就算「正在讀這一段」
+    const line = headerHeight() + 72;
+    let active = null;
+    for (const h of spyHeads) {
+      if (h.getBoundingClientRect().top <= line) active = h;
+      else break;
+    }
+    const id = active ? active.id : null;
+    if (id === spyActive) return;
+    (spyLinks.get(spyActive) || []).forEach((a) => {
+      a.classList.remove('is-active');
+      a.removeAttribute('aria-current');
+    });
+    (spyLinks.get(id) || []).forEach((a) => {
+      a.classList.add('is-active');
+      a.setAttribute('aria-current', 'location');
+      const box = a.closest('.toc-side');
+      if (box && (a.offsetTop < box.scrollTop || a.offsetTop > box.scrollTop + box.clientHeight - 48)) {
+        box.scrollTop = a.offsetTop - box.clientHeight / 3;
+      }
+    });
+    spyActive = id;
+  }
+
+  function updateProgress() {
+    const article = main.querySelector('[data-progress]');
+    if (!article) {
+      progressBar.style.transform = 'scaleX(0)';
+      return;
+    }
+    const top = headerHeight();
+    const rect = article.getBoundingClientRect();
+    const scrollable = rect.height - (window.innerHeight - top);
+    const ratio = scrollable > 0 ? Math.min(1, Math.max(0, (top - rect.top) / scrollable)) : 1;
+    progressBar.style.transform = `scaleX(${ratio})`;
+  }
+
+  function onScroll() {
+    updateProgress();
+    updateSpy();
+  }
+
+  let ticking = false;
+  const requestScrollUpdate = () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      ticking = false;
+      onScroll();
+    });
+  };
+  window.addEventListener('scroll', requestScrollUpdate, { passive: true });
+  window.addEventListener('resize', requestScrollUpdate);
+
+  /* ---------- 按鈕：複製程式碼、標記完成、主題切換 ---------- */
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+      document.body.append(area);
+      area.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch { ok = false; }
+      area.remove();
+      return ok;
+    }
+  }
+
+  async function copyCode(btn) {
+    const pre = btn.closest('.codeblock')?.querySelector('pre');
+    if (!pre) return;
+    const ok = await copyText(pre.textContent.replace(/\n$/, ''));
+    btn.textContent = ok ? '已複製' : '複製失敗';
+    btn.classList.add('copied');
+    announce(ok ? '已複製到剪貼簿' : '複製失敗');
+    clearTimeout(btn.resetTimer);
+    btn.resetTimer = setTimeout(() => {
+      btn.textContent = '複製';
+      btn.classList.remove('copied');
+    }, 1600);
+  }
+
+  function toggleDone(id) {
+    const done = !doneSet.has(id);
+    if (done) doneSet.add(id);
+    else doneSet.delete(id);
+    store.set(KEY_DONE, [...doneSet]);
+    main.querySelectorAll('[data-action="toggle-done"]').forEach((btn) => {
+      if (btn.dataset.id !== id) return;
+      btn.className = `btn ${done ? 'btn-done' : 'btn-primary'}`;
+      btn.setAttribute('aria-pressed', String(done));
+      btn.textContent = done ? '✓ 已完成' : `完成 ${btn.dataset.label}`;
+    });
+    main.querySelectorAll('[data-done-chip]').forEach((chip) => { chip.hidden = !done; });
+    main.querySelectorAll('[data-done-title]').forEach((el) => { el.textContent = done ? '這一天完成了，下一篇見！' : '讀完了嗎？'; });
+    announce(done ? '已標記為完成' : '已取消完成標記');
+  }
+
+  document.addEventListener('click', (event) => {
+    const el = event.target.closest('a, button');
+    if (!el) return;
+    if (el.classList.contains('skip-link')) {
+      event.preventDefault();
+      (main.querySelector('h1') || main).focus();
+      return;
+    }
+    if (el.classList.contains('copy-btn')) { copyCode(el); return; }
+    if (el.dataset.action === 'toggle-done') { toggleDone(el.dataset.id); return; }
+    if (el.dataset.action === 'retry') { location.reload(); return; }
+    const href = el.tagName === 'A' ? el.getAttribute('href') || '' : '';
+    if (href.startsWith('#/')) {
+      el.closest('details')?.removeAttribute('open');
+      // 點到跟目前網址一樣的連結時不會觸發 hashchange，自己處理
+      if (decodeHash(href) === decodeHash(location.hash)) {
+        event.preventDefault();
+        route();
+      }
+    }
+  });
+
+  const themeButton = document.getElementById('theme-toggle');
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    themeButton.setAttribute('aria-pressed', String(theme === 'dark'));
+  }
+  applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+  themeButton.addEventListener('click', () => {
+    const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    try { localStorage.setItem(KEY_THEME, next); } catch { /* 存不了就只在這次有效 */ }
+  });
+  // 沒有手動選過主題時，跟著系統設定切換
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+    let saved = null;
+    try { saved = localStorage.getItem(KEY_THEME); } catch { saved = null; }
+    if (!saved) applyTheme(e.matches ? 'dark' : 'light');
+  });
+
+  if (window.hljs) window.hljs.configure({ ignoreUnescapedHTML: true });
+  window.addEventListener('hashchange', route);
+  route();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+[package]
+name = "day08"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# 今天直接用 tokio，看看 Laravel for Rust 底下的 async 是怎麼跑的。
+# 明天開始，tokio 由 Laravel 幫我們啟動，就不用自己寫 #[tokio::main] 了。
+[dependencies]
+tokio = { workspace = true }

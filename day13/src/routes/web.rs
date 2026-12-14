@@ -1,0 +1,7 @@
+use laravel::prelude::*;
+
+use crate::http::handlers::welcome;
+
+pub fn routes(route: &mut Router) {
+    route.get("/", welcome::show);
+}

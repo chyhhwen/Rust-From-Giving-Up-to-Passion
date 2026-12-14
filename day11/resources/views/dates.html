@@ -1,0 +1,23 @@
+{# 第 11 天的練習用：用 minguo 過濾器顯示民國年。 #}
+{% extends "layouts.app" %}
+
+{% block title %}交易日{% endblock %}
+
+{% block content %}
+    <h1>交易日</h1>
+    <p>台北今天是 {{ today }}，也就是民國 {{ today|minguo }}。</p>
+
+    <h2>練習資料的日期</h2>
+    <table>
+        <tr><th>西元</th><th>民國</th><th>證交所檔案裡寫</th></tr>
+        {% for date in dates %}
+            <tr>
+                <td>{{ date }}</td>
+                <td>{{ date|minguo }}</td>
+                <td>{{ date|minguo|replace("/", "") }}</td>
+            </tr>
+        {% endfor %}
+    </table>
+
+    <p>每個新帳號有 {{ starting_cash|twd }} 元。</p>
+{% endblock %}

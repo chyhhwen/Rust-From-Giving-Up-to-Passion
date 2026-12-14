@@ -1,0 +1,17 @@
+[package]
+name = "day29-solution"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Laravel 用 app 這個名字找你的程式碼，所以函式庫一定要叫 app。
+# 這是第 29 天做完的完整迷你交易系統：`cargo run -- serve` 開網站，`cargo test` 跑全部的測試。
+[lib]
+name = "app"
+
+[dependencies]
+laravel-rust = { workspace = true }
+csv = { workspace = true }
+serde = { workspace = true }
+# 讀股價檔要用 tokio::fs
+tokio = { workspace = true }

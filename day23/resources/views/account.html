@@ -1,0 +1,12 @@
+{% extends "layouts.app" %}
+
+{% block title %}我的帳戶{% endblock %}
+
+{% block content %}
+    <h1>我的帳戶</h1>
+    <table>
+        <tr><th>姓名</th><td>{{ user.name }}</td></tr>
+        <tr><th>電子郵件</th><td>{{ user.email }}</td></tr>
+        <tr><th>現金</th><td class="number">{{ user.cash|twd }} 元</td></tr>
+    </table>
+{% endblock %}

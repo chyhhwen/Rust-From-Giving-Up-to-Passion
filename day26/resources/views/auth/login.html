@@ -1,0 +1,18 @@
+{% extends "layouts.app" %}
+
+{% block title %}登入{% endblock %}
+
+{% block content %}
+    <h1>登入</h1>
+    <form method="POST" action="{{ route("sessions::store") }}">
+        {{ csrf_field() }}
+
+        <label>電子郵件 <input type="email" name="email" value="{{ old("email", "") }}" required></label>
+        {% if error("email") %}<p class="error">{{ error("email") }}</p>{% endif %}
+
+        <label>密碼 <input type="password" name="password" required></label>
+        {% if error("password") %}<p class="error">{{ error("password") }}</p>{% endif %}
+
+        <p><button type="submit">登入</button></p>
+    </form>
+{% endblock %}

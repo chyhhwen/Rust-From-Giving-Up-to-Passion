@@ -1,0 +1,49 @@
+{% extends "layouts.app" %}
+{% from "components.pagination" import pagination %}
+
+{% block title %}股票{% endblock %}
+
+{% block content %}
+    <h1>股票</h1>
+
+    <form method="GET" action="{{ route("stocks::index") }}">
+        <input name="q" value="{{ filters.q }}" placeholder="代號或名稱">
+        {% if watched is defined %}
+            <label style="display: inline"><input type="checkbox" name="watched" value="1" {% if filters.watched %}checked{% endif %}> 只看自選股</label>
+        {% endif %}
+        <button type="submit">搜尋</button>
+    </form>
+
+    <table>
+        <thead>
+            <tr>
+                <th>代號</th>
+                <th>名稱</th>
+                <th class="number">收盤價</th>
+                <th class="number">漲跌</th>
+                <th class="number optional">成交股數</th>
+                <th class="optional">日期</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for stock in stocks.data %}
+                <tr>
+                    <td><a href="{{ route("stocks::show", stock.code) }}">{{ stock.code }}</a>{% if watched is defined and stock.id in watched %} ★{% endif %}</td>
+                    <td>{{ stock.name }}</td>
+                    {% if stock.latest_price %}
+                        <td class="number">{{ stock.latest_price.close }}</td>
+                        <td class="number {{ "up" if stock.latest_price.change|float > 0 else ("down" if stock.latest_price.change|float < 0 else "") }}">{{ stock.latest_price.change }}</td>
+                        <td class="number optional">{{ stock.latest_price.volume|twd }}</td>
+                        <td class="optional">{{ stock.latest_price.date }}</td>
+                    {% else %}
+                        <td colspan="4">還沒有股價</td>
+                    {% endif %}
+                </tr>
+            {% else %}
+                <tr><td colspan="6">找不到股票。還沒匯入股價的話，先跑 <code>cargo run --bin q1 -- prices:import --file ../data/practice-1.csv</code>。</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {{ pagination(stocks) }}
+{% endblock %}
